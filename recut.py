@@ -24,6 +24,7 @@ import subprocess
 import time
 import uuid
 
+import cjk
 from ffmpeg_utils import (METADATA_SCRUB, QUALITY_FAST, audio_encode_args,
                           video_encode_args)
 
@@ -158,12 +159,14 @@ def virtual_transcript(transcript, segments):
         for w in transcript_words(transcript):
             if w["e"] <= seg_start or w["s"] >= seg_end:
                 continue
+            previous = words[-1]["word"] if words else ""
             words.append({
                 # Leading space = Whisper's word-boundary convention.
                 # transcript_words() strips it, and without it the caption
                 # block collector treats every word as a continuation fragment
-                # and burns the whole line glued together.
-                "word": " " + w["w"],
+                # and burns the whole line glued together. Chinese and Japanese
+                # have no such space (cjk.joiner).
+                "word": cjk.joiner(previous, w["w"]) + w["w"],
                 "start": round(max(0.0, w["s"] - seg_start) + offset, 3),
                 "end": round(min(seg_duration, w["e"] - seg_start) + offset, 3),
             })

@@ -8,7 +8,7 @@ import {
   interpolate,
 } from "remotion";
 import type { SubtitleConfig } from "../lib/types";
-import { groupCaptionsIntoBlocks, getActiveWordIndex } from "../lib/captions";
+import { groupCaptionsIntoBlocks, getActiveWordIndex, wordGap } from "../lib/captions";
 import { getFontStack } from "../lib/fonts";
 
 interface SubtitlesProps {
@@ -28,7 +28,7 @@ const POSITION_MAP: Record<string, React.CSSProperties> = {
 
 export const Subtitles: React.FC<SubtitlesProps> = ({ config }) => {
   const { fps } = useVideoConfig();
-  const blocks = groupCaptionsIntoBlocks(config.captions);
+  const blocks = groupCaptionsIntoBlocks(config.captions, 20, 2000, config.style.fontFamily);
 
   return (
     <AbsoluteFill>
@@ -80,6 +80,13 @@ const SubtitleBlock: React.FC<SubtitleBlockProps> = ({
   const positionStyle = POSITION_MAP[position] ?? POSITION_MAP.bottom;
   const fontStack = getFontStack(style.fontFamily);
 
+  // The gap between two words, none in Chinese or Japanese. A line with any of
+  // those cannot use one gap for the whole row, so its words carry their own.
+  const gaps = block.words.map((word, i) =>
+    i > 0 && wordGap(block.words[i - 1].text, word.text) ? 8 : 0
+  );
+  const sameGap = gaps.slice(1).every((gap) => gap > 0);
+
   // Background box style
   const hasBg = style.bgOpacity > 0;
   const bgStyle: React.CSSProperties = hasBg
@@ -109,7 +116,7 @@ const SubtitleBlock: React.FC<SubtitleBlockProps> = ({
           flexWrap: "wrap",
           justifyContent: "center",
           direction: block.words.some((w) => RTL_CHARS.test(w.text)) ? "rtl" : "ltr",
-          gap: "6px 8px",
+          gap: sameGap ? "6px 8px" : "6px 0",
           maxWidth: "85%",
           ...bgStyle,
         }}
@@ -118,6 +125,7 @@ const SubtitleBlock: React.FC<SubtitleBlockProps> = ({
           <WordSpan
             key={i}
             word={word.text}
+            marginStart={sameGap ? 0 : gaps[i]}
             isActive={i === activeIndex}
             style={style}
             fontStack={fontStack}
@@ -135,6 +143,7 @@ const SubtitleBlock: React.FC<SubtitleBlockProps> = ({
 
 interface WordSpanProps {
   word: string;
+  marginStart: number;
   isActive: boolean;
   style: SubtitleConfig["style"];
   fontStack: string;
@@ -147,6 +156,7 @@ interface WordSpanProps {
 
 const WordSpan: React.FC<WordSpanProps> = ({
   word,
+  marginStart,
   isActive,
   style,
   fontStack,
@@ -214,6 +224,7 @@ const WordSpan: React.FC<WordSpanProps> = ({
     <span
       style={{
         fontFamily: fontStack,
+        marginInlineStart: marginStart,
         fontSize: style.fontSize,
         fontWeight: 700,
         color: animation === "karaoke" && isActive ? undefined : color,

@@ -24,6 +24,8 @@ import json
 import os
 from typing import Optional
 
+import cjk
+
 SCREEN_LAYOUTS = {"screencast", "wide", "inset"}
 FRAMES = int(os.environ.get("HOOK_GROUNDING_FRAMES", "3"))
 WIDTH = int(os.environ.get("HOOK_GROUNDING_WIDTH", "1024"))
@@ -76,7 +78,7 @@ def clip_words(transcript, start, end) -> str:
                        if w.get("end", 0) > start and w.get("start", 0) < end)
         elif seg.get("end", 0) > start and seg.get("start", 0) < end:
             out.append(seg.get("text", ""))
-    return " ".join(t.strip() for t in out if t and t.strip())
+    return cjk.join(t.strip() for t in out if t and t.strip())
 
 
 def sample_times(ranges, clip_duration, n=None):

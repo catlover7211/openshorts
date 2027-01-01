@@ -15,6 +15,7 @@ contract the whole pipeline depends on:
 Invariants the consumers rely on (clip cutting, karaoke subtitles, Remotion):
   - word["word"] carries a LEADING SPACE on true word starts; continuation
     fragments are merged into their base word (merge_continuation_words).
+    Chinese and Japanese words have no such space (cjk.py).
   - all numerics are native Python floats (json.dump of the transcript).
   - words sorted by start, segments chronological, absolute file timestamps.
 

@@ -32,6 +32,7 @@ import mediapipe as mp
 from google import genai
 from google.genai import types as genai_types
 
+import cjk
 import clean_twin
 import frame_sampler
 import gpu_decode
@@ -3580,7 +3581,7 @@ MIN_SPEECH_WORDS = int(os.environ.get("MIN_SPEECH_WORDS", "8"))
 
 def speech_is_sparse(transcript, duration):
     """True when the transcript is too thin to drive clip selection."""
-    words = sum(len((seg.get("text") or "").split())
+    words = sum(cjk.word_count(seg.get("text"))
                 for seg in (transcript or {}).get("segments", []))
     minutes = max(float(duration or 0) / 60.0, 1e-6)
     return words < MIN_SPEECH_WORDS or words / minutes < MIN_SPEECH_WORDS_PER_MIN
@@ -4209,7 +4210,7 @@ if __name__ == '__main__':
         # Music-only or wordless footage transcribes to a handful of words.
         # Clip it by what is on screen instead, like a video with no audio.
         if transcript is not None and speech_is_sparse(transcript, duration):
-            n_words = sum(len((sg.get("text") or "").split()) for sg in transcript["segments"])
+            n_words = sum(cjk.word_count(sg.get("text")) for sg in transcript["segments"])
             print(f"🔇 Only {n_words} word(s) of speech in {duration:.0f}s — "
                   f"switching to visual analysis.")
             transcript = None

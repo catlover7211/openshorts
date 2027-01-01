@@ -9,6 +9,7 @@ import urllib.request
 import uuid
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
+import cjk
 from ffmpeg_utils import video_encode_args, QUALITY, METADATA_SCRUB, finished_before_crash
 import gpu_decode
 
@@ -170,6 +171,15 @@ def _draw_mixed(img, draw, xy, text, font, emoji_font, fill, outline=None):
             x += draw.textlength(chunk, font=font)
 
 
+def _wrap_pieces(paragraph):
+    """(what separates it from the piece before, piece) for everything a line
+    may break after. Chinese and Japanese break between letters, but only the
+    spaces that were typed are drawn."""
+    return [(" " if i == 0 else "", unit)
+            for word in paragraph.split()
+            for i, unit in enumerate(cjk.units(word))]
+
+
 def _break_long_word(draw, word, font, emoji_font, max_width):
     """Character-level hard wrap for a single word wider than max_width."""
     pieces = []
@@ -287,8 +297,19 @@ def create_hook_image(text, target_width, output_image_path="hook_overlay.png", 
     base_font_size = int(target_width * size_factor)
     font_size = int(base_font_size * font_scale)
     
+    # None of the typefaces has Chinese, Japanese or Korean: those lines are
+    # drawn, Latin letters included, with the machine's own CJK font.
+    face = 0
+    if cjk.needs_font(text):
+        found = cjk.font_file(text, serif=font_path == FONT_PATH)
+        if found:
+            font_path, face = found
+        else:
+            print("⚠️ Warning: no CJK font on this machine (fonts-noto-cjk), "
+                  "the hook will show empty boxes.")
+
     try:
-        font = ImageFont.truetype(font_path, font_size)
+        font = ImageFont.truetype(font_path, font_size, index=face)
     except Exception as e:
         print(f"⚠️ Warning: Could not load font {font_path}, using default. Error: {e}")
         font = ImageFont.load_default()
@@ -317,34 +338,33 @@ def create_hook_image(text, target_width, output_image_path="hook_overlay.png", 
             lines.append("")
             continue
 
-        words = p.split()
-        current_line = []
+        current_line = ""
 
-        for word in words:
+        for gap, word in _wrap_pieces(p):
             # Test if adding word fits
-            test_line = ' '.join(current_line + [word])
+            test_line = current_line + gap + word if current_line else word
             w = _measure_width(draw, test_line, font, emoji_font)
 
             if w <= max_text_width:
-                current_line.append(word)
+                current_line = test_line
                 continue
 
             # Word doesn't fit on the current line
             if current_line:
-                lines.append(' '.join(current_line))
-                current_line = []
+                lines.append(current_line)
+                current_line = ""
 
             if _measure_width(draw, word, font, emoji_font) <= max_text_width:
-                current_line = [word]
+                current_line = word
             else:
                 # Single word wider than the box: hard-wrap it character-wise
                 # so it can't get cut off at the edges.
                 pieces = _break_long_word(draw, word, font, emoji_font, max_text_width)
                 lines.extend(pieces[:-1])
-                current_line = [pieces[-1]] if pieces else []
+                current_line = pieces[-1] if pieces else ""
 
         if current_line:
-            lines.append(' '.join(current_line))
+            lines.append(current_line)
 
     if pills:
         return _draw_pills(lines, font, emoji_font, font_size, box_fill, text_fill,

@@ -19,6 +19,7 @@ import llm_route  # LLM_ROUTE_TEXT: optional xAI for the text-only JSON calls
 import time
 import subprocess
 
+import cjk
 from ffmpeg_utils import video_encode_args, DELIVERY, mark_ai_generated
 import httpx
 from urllib.parse import urljoin
@@ -1137,7 +1138,7 @@ def generate_tiktok_subs(audio_path: str, output_path: str, max_words: int = 3) 
     chunks = []
     for i in range(0, len(words), max_words):
         group = words[i : i + max_words]
-        text = " ".join(w["word"] for w in group).upper()
+        text = cjk.join(w["word"] for w in group).upper()
         start = group[0]["start"]
         end = group[-1]["end"]
         chunks.append({"text": text, "start": start, "end": end})
@@ -1179,7 +1180,7 @@ def generate_srt_from_script(segments: list, output_path: str) -> str:
         text = seg.get("subtitle_text") or seg.get("narration", "")
         if not text:
             continue
-        words = text.split()
+        words = cjk.units(text)
         chunk_size = 3
         start_time = seg["start"]
         end_time = seg["end"]
@@ -1191,7 +1192,7 @@ def generate_srt_from_script(segments: list, output_path: str) -> str:
             ce = min(start_time + (i + 1) * chunk_dur, end_time)
             h, m, s, ms = int(cs//3600), int((cs%3600)//60), int(cs%60), int((cs-int(cs))*1000)
             h2, m2, s2, ms2 = int(ce//3600), int((ce%3600)//60), int(ce%60), int((ce-int(ce))*1000)
-            srt_content += f"{index}\n{h:02d}:{m:02d}:{s:02d},{ms:03d} --> {h2:02d}:{m2:02d}:{s2:02d},{ms2:03d}\n{' '.join(chunk).upper()}\n\n"
+            srt_content += f"{index}\n{h:02d}:{m:02d}:{s:02d},{ms:03d} --> {h2:02d}:{m2:02d}:{s2:02d},{ms2:03d}\n{cjk.join(chunk).upper()}\n\n"
             index += 1
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(srt_content)

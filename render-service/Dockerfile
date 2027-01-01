@@ -2,9 +2,10 @@
 # To update one: docker buildx imagetools inspect <tag> and paste the new digest.
 FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
 
-# Install Chromium and FFmpeg for Remotion rendering
+# Install Chromium and FFmpeg for Remotion rendering. fonts-noto-cjk: Chromium
+# has no other font for Chinese, Japanese and Korean captions here.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends chromium ffmpeg && \
+    apt-get install -y --no-install-recommends chromium ffmpeg fonts-noto-cjk && \
     rm -rf /var/lib/apt/lists/*
 
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium

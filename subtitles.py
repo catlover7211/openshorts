@@ -3,6 +3,7 @@ import re
 import subprocess
 import sys
 
+import cjk
 from ffmpeg_utils import (video_encode_args, escape_filter_value, QUALITY,
                           METADATA_SCRUB, finished_before_crash)
 import gpu_decode
@@ -46,12 +47,16 @@ def merge_continuation_words(words):
     end time. Normal words keep their leading space, so real word boundaries
     (e.g. "ich habe") are never glued together.
 
+    Chinese and Japanese words never carry that space (cjk.starts_word tells
+    them from a fragment), or a whole sentence would become one word.
+
     Returns a new list; the input dicts are not mutated.
     """
     merged = []
     for word in words:
         text = word.get("word", "")
-        if merged and isinstance(text, str) and text and not text.startswith(" "):
+        if (merged and isinstance(text, str) and text and not text.startswith(" ")
+                and not cjk.starts_word(str(merged[-1].get("word", "")), text)):
             prev = merged[-1]
             prev["word"] = f"{prev.get('word', '')}{text}"
             if word.get("end") is not None:
@@ -165,8 +170,22 @@ def caption_offset_seconds():
         return 0.0
 
 
+def spoken_words(transcript):
+    """Every word of a transcript, each one a word a caption may highlight.
+
+    Continuation fragments are merged and glued Chinese or Japanese sentences
+    split here too, because transcripts from old jobs on disk hold both (the
+    leading space is still present, so the boundary signal survives).
+    """
+    flat_words = []
+    for segment in transcript.get('segments', []):
+        flat_words.extend(segment.get('words', []))
+    return [piece for word in merge_continuation_words(flat_words)
+            for piece in cjk.split_word(word)]
+
+
 def _collect_word_blocks(transcript, clip_start, clip_end, max_chars=20, max_duration=2.0,
-                         fits=None):
+                         fits=None, font_name=None):
     """
     Flatten transcript words for a clip range and group them into short blocks
     suitable for vertical video. Returns a list of blocks; each block is a list
@@ -176,14 +195,11 @@ def _collect_word_blocks(transcript, clip_start, clip_end, max_chars=20, max_dur
     character budget is only a proxy for width, and a block that passes it can
     still be wider than the frame.
 
-    Continuation fragments are merged defensively here too, because transcripts
-    from old jobs on disk store unmerged tokens (the leading space is still
-    present, so the boundary signal survives).
+    The budget is in Latin characters of ``font_name``; a Chinese, Japanese or
+    Korean one takes the room of several (``cjk_weight``).
     """
-    flat_words = []
-    for segment in transcript.get('segments', []):
-        flat_words.extend(segment.get('words', []))
-    flat_words = merge_continuation_words(flat_words)
+    flat_words = spoken_words(transcript)
+    weight = cjk_weight(font_name)
 
     offset = caption_offset_seconds()
     words = []
@@ -208,12 +224,13 @@ def _collect_word_blocks(transcript, clip_start, clip_end, max_chars=20, max_dur
             block_start = word['start']
             continue
 
-        current_text_len = sum(len(w['word']) + 1 for w in current_block)
+        line = [w['word'] for w in current_block] + [word['word']]
+        length = cjk.display_length(cjk.join(line), weight)
         duration = word['end'] - block_start
 
-        too_wide = fits is not None and not fits(
-            [w['word'] for w in current_block] + [word['word']])
-        if current_text_len + len(word['word']) > max_chars or duration > max_duration or too_wide:
+        too_wide = fits is not None and not fits(line)
+        if (length > max_chars or duration > max_duration or too_wide
+                or _phrase_ends(line[:-1], max_chars, weight)):
             blocks.append(current_block)
             current_block = [word]
             block_start = word['start']
@@ -222,6 +239,31 @@ def _collect_word_blocks(transcript, clip_start, clip_end, max_chars=20, max_dur
 
     if current_block:
         blocks.append(current_block)
+    return _rescue_lone_letters(blocks)
+
+
+def _phrase_ends(words, max_chars, weight):
+    """Chinese and Japanese lines break where the sentence does, or after a
+    comma once half full: with no spaces to read by, a line that starts with
+    the end of the previous sentence is hard to follow."""
+    if cjk.ends_sentence(words[-1]):
+        return True
+    return (cjk.ends_clause(words[-1])
+            and cjk.display_length(cjk.join(words), weight) * 2 >= max_chars)
+
+
+def _rescue_lone_letters(blocks):
+    """A Chinese or Japanese block left with a single letter takes the last
+    word of the block before, when both are the same breath."""
+    for previous, block in zip(blocks, blocks[1:]):
+        if (len(block) == 1 and len(previous) >= 3
+                and sum(map(str.isalnum, block[0]['word'])) == 1
+                and cjk.has_letters(block[0]['word'])
+                and cjk.has_letters(previous[-1]['word'])
+                and not cjk.ends_sentence(previous[-1]['word'])
+                and not cjk.ends_clause(previous[-1]['word'])
+                and block[0]['start'] - previous[-1]['end'] < 0.3):
+            block.insert(0, previous.pop())
     return blocks
 
 
@@ -236,7 +278,7 @@ def generate_srt(transcript, clip_start, clip_end, output_path, max_chars=20, ma
 
     srt_content = ""
     for index, block in enumerate(blocks, 1):
-        text = " ".join(w['word'] for w in block).strip()
+        text = cjk.join(w['word'] for w in block).strip()
         srt_content += format_srt_block(index, block[0]['start'], block[-1]['end'], text)
 
     # Write UTF-8 with BOM so Windows/FFmpeg subtitle readers reliably detect Unicode text.
@@ -269,7 +311,7 @@ def clip_subtitle_text(transcript, clip_start, clip_end, fmt="srt",
     is_vtt = (fmt or "srt").lower() == "vtt"
     out = ["WEBVTT\n\n"] if is_vtt else []
     for index, block in enumerate(blocks, 1):
-        text = " ".join(w['word'] for w in block).strip()
+        text = cjk.join(w['word'] for w in block).strip()
         start, end = block[0]['start'], block[-1]['end']
         if is_vtt:
             out.append(f"{index}\n{_format_vtt_time(start)} --> "
@@ -355,7 +397,7 @@ CAPTION_PRESETS = {
 }
 
 # Characters per line at font size 44, per font (Anton is condensed,
-# Montserrat wide). Mirrors lineBudget in SubtitleModal.jsx.
+# Montserrat wide). Mirrors LINE_CHARS in the dashboard's captions.ts.
 _LINE_CHARS = {"Anton": 16, "Montserrat ExtraBold": 9, "Impact": 16}
 
 
@@ -363,6 +405,17 @@ def line_budget(font_name, font_size):
     """max_chars that keeps one line inside the 9:16 frame at this size."""
     size = _clamp_number(font_size, 10, 200, 44)
     return max(6, round(_LINE_CHARS.get(font_name, 14) * 44 / size))
+
+
+# Full-width characters that fit the same line at size 44, whatever the font:
+# they are all drawn by Noto CJK, one em each.
+_LINE_CHARS_CJK = 5.5
+
+
+def cjk_weight(font_name):
+    """How many characters of ``font_name`` one full-width character is worth
+    in max_chars. Mirrors cjkWeight in the dashboard's captions.ts."""
+    return _LINE_CHARS.get(font_name, 14) / _LINE_CHARS_CJK
 
 
 # A caption block is ONE line, always. The character budget cannot promise
@@ -414,6 +467,12 @@ def _font_metric(font_name):
     return metric
 
 
+# Noto CJK's em as a fraction of the ASS font size: 1000 units over
+# usWinAscent + usWinDescent (1160 + 288), the same rule as _font_metric. Its
+# bold is a real face, so nothing is added for a synthetic one.
+_CJK_EM = 1000 / 1448.0
+
+
 def line_width(font_name, final_fontsize, text):
     """Width of ``text`` on one line in PlayRes units, or None if the font
     is not one we can measure. ``final_fontsize`` is the ASS style size."""
@@ -421,7 +480,9 @@ def line_width(font_name, final_fontsize, text):
     if metric is None:
         return None
     font, em, bold = metric
-    return (font.getlength(text) / 1000.0 * em + len(text) * bold) * final_fontsize
+    return sum(len(run) * _CJK_EM if wide
+               else font.getlength(run) / 1000.0 * em + len(run) * bold
+               for wide, run in cjk.wide_runs(text)) * final_fontsize
 
 
 def line_fitter(font_name, final_fontsize, uppercase=False, grow=0.0, padding=0.0):
@@ -439,7 +500,7 @@ def line_fitter(font_name, final_fontsize, uppercase=False, grow=0.0, padding=0.
             return True     # a lone word cannot be split; generate_ass narrows it
         shown = [w.upper() if uppercase else w for w in words]
         widest = max(line_width(font_name, final_fontsize, w) for w in shown)
-        return line_width(font_name, final_fontsize, " ".join(shown)) + grow * widest <= budget
+        return line_width(font_name, final_fontsize, cjk.join(shown)) + grow * widest <= budget
 
     fits.budget = budget
     return fits
@@ -575,9 +636,20 @@ def generate_ass(transcript, clip_start, clip_end, output_path,
         font_name, final_fontsize, uppercase=uppercase,
         grow=0.08 if effect == "pop" else 0.0, padding=edge + shadow)
     blocks = _collect_word_blocks(transcript, clip_start, clip_end, max_chars, max_duration,
-                                  fits=fits)
+                                  fits=fits, font_name=font_name)
     if not blocks:
         return False
+
+    spoken = "".join(w['word'] for block in blocks for w in block)
+    cjk_font = cjk.family(spoken) if cjk.needs_font(spoken) else None
+
+    def in_font(text):
+        """Name the font of the runs the caption font has no glyphs for:
+        left to libass, every region gets the Japanese shapes."""
+        if not cjk_font:
+            return text
+        return "".join(f"{{\\fn{cjk_font}}}{run}{{\\fn{safe_font}}}" if wide else run
+                       for wide, run in cjk.wide_runs(text))
 
     # Inline override tags for the active word; {\r} after it resets to the
     # (dimmed) style so the rest of the block stays untouched.
@@ -663,16 +735,19 @@ def generate_ass(transcript, clip_start, clip_end, output_path,
                 text = _escape_ass_text(other['word'])
                 if uppercase:
                     text = text.upper()
+                # The space belongs to the word after it, outside its tags.
+                gap = cjk.joiner(block[j - 1]['word'], other['word']) if j else ""
+                text = in_font(text)
                 if j == i:
-                    parts.append(f"{squeeze or active_prefix}{text}{{\\r}}")
+                    parts.append(f"{gap}{squeeze or active_prefix}{text}{{\\r}}")
                 elif reveal and j > i:
-                    parts.append(f"{{\\alpha&HFF&}}{text}{{\\r}}")
+                    parts.append(f"{gap}{{\\alpha&HFF&}}{text}{{\\r}}")
                 else:
-                    parts.append(text)
+                    parts.append(gap + text)
 
             events.append(
                 f"Dialogue: 0,{_ass_time(ev_start)},{_ass_time(ev_end)},Default,,0,0,0,,"
-                f"{seam_prefix(ev_start)}{' '.join(parts)}"
+                f"{seam_prefix(ev_start)}{''.join(parts)}"
             )
 
     if not events:
@@ -739,6 +814,19 @@ def _sanitize_font_name(name):
     return cleaned or "Verdana"
 
 
+def _srt_font(srt_path, font_name):
+    """``font_name``, or the Noto CJK family for an SRT whose text needs one:
+    a plain SRT has one font for the whole file."""
+    try:
+        with open(srt_path, encoding="utf-8-sig") as fh:
+            text = fh.read()
+    except (OSError, UnicodeError):
+        return font_name
+    if not cjk.needs_font(text):
+        return font_name
+    return cjk.family(text, serif="serif" in font_name.lower() or font_name == "Georgia")
+
+
 def subtitles_filter(srt_path, alignment=2, fontsize=16,
                      font_name="Verdana", font_color="#FFFFFF",
                      border_color="#000000", border_width=2,
@@ -761,6 +849,8 @@ def subtitles_filter(srt_path, alignment=2, fontsize=16,
         final_fontsize = 10
 
     safe_font_name = _sanitize_font_name(font_name)
+    if not str(srt_path).lower().endswith('.ass'):
+        safe_font_name = _srt_font(srt_path, safe_font_name)
     bg_opacity = _clamp_number(bg_opacity, 0.0, 1.0, 0.0)
     border_width = _clamp_number(border_width, 0, 10, 2)
 

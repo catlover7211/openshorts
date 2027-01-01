@@ -8,7 +8,7 @@ import {
   interpolate,
 } from "remotion";
 import type { SubtitleConfig } from "../lib/types";
-import { groupCaptionsIntoBlocks, getActiveWordIndex } from "../lib/captions";
+import { groupCaptionsIntoBlocks, getActiveWordIndex, wordGap } from "../lib/captions";
 import { getFontStack, antonFontFace, montserratFontFace } from "../lib/fonts";
 
 interface SubtitlesProps {
@@ -31,7 +31,8 @@ export const Subtitles: React.FC<SubtitlesProps> = ({ config }) => {
   const blocks = groupCaptionsIntoBlocks(
     config.captions,
     config.maxChars ?? 20,
-    config.maxDurationMs ?? 2000
+    config.maxDurationMs ?? 2000,
+    config.style.fontFamily
   );
 
   return (
@@ -109,7 +110,7 @@ const SubtitleBlock: React.FC<SubtitleBlockProps> = ({
       }}
     >
       {/* Words are joined with a real space in the caption font, as the burn
-          does (subtitles.generate_ass joins them with " "). A fixed flex gap
+          does (wordGap: none in Chinese or Japanese). A fixed flex gap
           was 8px at a ~144px font, so the preview read "KNEWMELIKE" where the
           clip says "KNEW ME LIKE". The container carries the font so that
           space has the right width. */}
@@ -126,7 +127,7 @@ const SubtitleBlock: React.FC<SubtitleBlockProps> = ({
       >
         {block.words.map((word, i) => (
           <React.Fragment key={i}>
-            {i > 0 && " "}
+            {i > 0 && wordGap(block.words[i - 1].text, word.text)}
             <WordSpan
               word={word.text}
               isActive={i === activeIndex}

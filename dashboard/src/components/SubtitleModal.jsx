@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { joinWords, lineChars, splitWords } from '../remotion/lib/captions';
 import RemotionPreview from './RemotionPreview';
 import Modal from './ui/Modal';
 import SegmentedControl from './ui/SegmentedControl';
@@ -59,12 +60,11 @@ const SIZE_OPTIONS = [
     { value: 70, label: 'XL' },
 ];
 
-// Characters per line at size 44 (M), per font: Anton is condensed, Montserrat
-// wide. Bigger text gets proportionally fewer. The server also measures the
-// real width (subtitles.line_fitter), so a block is always one line.
-const LINE_CHARS = { Anton: 16, 'Montserrat ExtraBold': 9, Impact: 16 };
+// Characters per line: lineChars is for size 44 (M), and bigger text gets
+// proportionally fewer. The server also measures the real width
+// (subtitles.line_fitter), so a block is always one line.
 const lineBudget = (fontName, fontSize, oneWord) =>
-    oneWord ? 1 : Math.max(6, Math.round((LINE_CHARS[fontName] || 14) * 44 / fontSize));
+    oneWord ? 1 : Math.max(6, Math.round(lineChars(fontName) * 44 / fontSize));
 
 // libass sizes text against PlayResY 288 (subtitles.generate_ass): one unit
 // there is ~3.85 CSS px in the 1080x1920 preview, measured on burned frames.
@@ -186,7 +186,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                 if (data && data.captions && data.captions.length > 0) {
                     setCaptions(data.captions);
                     setOriginalCaptions(data.captions);
-                    setEditableText(data.captions.map(c => c.text).join(' '));
+                    setEditableText(joinWords(data.captions.map(c => c.text)));
                     setDurationSec(data.durationSec || 30);
                     setUseRemotionPreview(true);
                 } else {
@@ -200,7 +200,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
     // When user edits text, redistribute words across original timestamps
     const handleTextEdit = (newText) => {
         setEditableText(newText);
-        const newWords = newText.split(/\s+/).filter(w => w.length > 0);
+        const newWords = splitWords(newText);
         if (newWords.length === 0 || originalCaptions.length === 0) {
             setCaptions([]);
             return;
@@ -554,7 +554,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                             // (issue #69): send the edited words whenever the text
                             // differs from what the transcript produced.
                             const textEdited = originalCaptions.length > 0
-                                && editableText.trim() !== originalCaptions.map((c) => c.text).join(' ').trim();
+                                && editableText.trim() !== joinWords(originalCaptions.map((c) => c.text)).trim();
                             const styleOptions = {
                                 position, fontSize, fontName, fontColor, borderColor, borderWidth, bgColor, bgOpacity,
                                 // Karaoke burn (server-side ASS render)

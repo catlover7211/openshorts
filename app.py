@@ -8138,7 +8138,7 @@ async def _ensure_job_files(job_id: str, request: Request) -> bool:
 
 
 from editor import VideoEditor
-from subtitles import generate_srt, generate_ass, burn_subtitles, generate_srt_from_video, CAPTION_PRESETS
+from subtitles import generate_srt, generate_ass, burn_subtitles, generate_srt_from_video, spoken_words, CAPTION_PRESETS
 from hooks import add_hook_to_video
 from translate import translate_video, get_supported_languages
 from thumbnail import (analyze_video_for_titles, refine_titles, generate_thumbnail,
@@ -8425,14 +8425,13 @@ async def get_clip_transcript(job_id: str, clip_index: int, request: Request):
 
     # Extract words within clip range and convert to CaptionWord format
     captions = []
-    for segment in transcript.get('segments', []):
-        for word_info in segment.get('words', []):
-            if word_info['end'] > clip_start and word_info['start'] < clip_end:
-                captions.append({
-                    "text": word_info.get('word', '').strip(),
-                    "startMs": int((max(0, word_info['start'] - clip_start)) * 1000),
-                    "endMs": int((max(0, word_info['end'] - clip_start)) * 1000),
-                })
+    for word_info in spoken_words(transcript):
+        if word_info['end'] > clip_start and word_info['start'] < clip_end:
+            captions.append({
+                "text": word_info.get('word', '').strip(),
+                "startMs": int((max(0, word_info['start'] - clip_start)) * 1000),
+                "endMs": int((max(0, word_info['end'] - clip_start)) * 1000),
+            })
 
     duration_sec = clip_end - clip_start
 
