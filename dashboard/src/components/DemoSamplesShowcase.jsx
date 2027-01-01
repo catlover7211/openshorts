@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mic, Gamepad2, Cpu, TrendingUp, ArrowUp, Sparkles } from 'lucide-react';
 import Modal from './ui/Modal';
 import { track } from '../lib/analytics';
+import { tr } from '../lib/i18n';
 
 const DEMO_SAMPLES = [
   {
@@ -58,7 +59,7 @@ export default function DemoSamplesShowcase({ onFocusInput }) {
       <div className="pt-1 space-y-2">
         <p className="text-xs text-muted flex items-center justify-center gap-1.5">
           <Sparkles size={12} className="text-brass" />
-          <span>No link handy? Try an instant sample (0 credits):</span>
+          <span>{tr('No link handy? Try an instant sample (0 credits):')}</span>
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {DEMO_SAMPLES.map((sample) => {
@@ -71,7 +72,7 @@ export default function DemoSamplesShowcase({ onFocusInput }) {
                 className="inline-flex items-center gap-1.5 rounded-full border border-rule2 bg-paper2 hover:border-brass px-3 py-1.5 text-xs text-ink2 hover:text-ink transition-colors"
               >
                 <Icon size={13} className="text-brass" />
-                <span>{sample.label}</span>
+                <span>{tr(sample.label)}</span>
                 <span className="readout text-ok">{sample.score}</span>
               </button>
             );
@@ -83,8 +84,8 @@ export default function DemoSamplesShowcase({ onFocusInput }) {
         <Modal
           isOpen
           onClose={() => setActiveId(null)}
-          eyebrow="INSTANT SAMPLE PREVIEW · 0 CREDITS USED"
-          title="See what OpenShorts creates"
+          eyebrow={tr('INSTANT SAMPLE PREVIEW · 0 CREDITS USED')}
+          title={tr('See what OpenShorts creates')}
           size="lg"
         >
           <div className="flex flex-wrap gap-2 mb-4">
@@ -103,7 +104,7 @@ export default function DemoSamplesShowcase({ onFocusInput }) {
                   }`}
                 >
                   <Icon size={13} className={selected ? 'text-brass' : 'text-muted'} />
-                  <span>{sample.label}</span>
+                  <span>{tr(sample.label)}</span>
                   <span className="readout text-ok">{sample.score}/99</span>
                 </button>
               );
@@ -127,24 +128,24 @@ export default function DemoSamplesShowcase({ onFocusInput }) {
 
             <div className="space-y-3 text-left">
               <div className="flex items-start justify-between gap-2">
-                <h4 className="text-base font-medium text-ink leading-snug">{active.title}</h4>
+                <h4 className="text-base font-medium text-ink leading-snug">{tr(active.title)}</h4>
                 <span className="badge-ok shrink-0 font-semibold">
-                  <TrendingUp size={12} /> Viral {active.score}/99
+                  <TrendingUp size={12} /> {tr('Viral')} {active.score}/99
                 </span>
               </div>
 
-              <p className="text-xs text-ink2 leading-relaxed">{active.why}</p>
+              <p className="text-xs text-ink2 leading-relaxed">{tr(active.why)}</p>
 
               <div className="flex flex-wrap gap-1.5">
                 <span className="readout bg-paper3 px-2 py-0.5 rounded-full">{active.duration}</span>
                 <span className="readout bg-paper3 px-2 py-0.5 rounded-full">9:16 HD</span>
-                <span className="readout bg-paper3 px-2 py-0.5 rounded-full text-brass">{active.layout}</span>
-                <span className="readout bg-paper3 px-2 py-0.5 rounded-full">Word-level captions</span>
+                <span className="readout bg-paper3 px-2 py-0.5 rounded-full text-brass">{tr(active.layout)}</span>
+                <span className="readout bg-paper3 px-2 py-0.5 rounded-full">{tr('Word-level captions')}</span>
               </div>
 
               <div className="pt-3 border-t border-rule space-y-2">
                 <p className="text-xs text-muted">
-                  Ready to generate clips like this from your own video?
+                  {tr('Ready to generate clips like this from your own video?')}
                 </p>
                 <button
                   type="button"
@@ -154,7 +155,7 @@ export default function DemoSamplesShowcase({ onFocusInput }) {
                   }}
                   className="btn-primary text-xs px-4 py-2"
                 >
-                  <ArrowUp size={14} /> Paste your own YouTube link above →
+                  <ArrowUp size={14} /> {tr('Paste your own YouTube link above →')}
                 </button>
               </div>
             </div>

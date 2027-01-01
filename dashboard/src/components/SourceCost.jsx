@@ -3,6 +3,7 @@ import { Loader2, Scissors } from 'lucide-react';
 import { apiJson } from '../lib/api';
 import { track } from '../lib/analytics';
 import { useAuth } from '../contexts/AuthContext';
+import { tr } from '../lib/i18n';
 
 // What the source will cost, shown before Generate: the one complaint about
 // price in the cancel flow was a user who could not tell why one video took 20
@@ -77,7 +78,7 @@ export default function SourceCost({ mode, url, fileSeconds, range, onRangeChang
     if (loading && !estimate) {
         return (
             <p className="mt-3 flex items-center gap-2 text-xs text-muted">
-                <Loader2 size={12} className="animate-spin" /> checking the video length…
+                <Loader2 size={12} className="animate-spin" /> {tr('checking the video length…')}
             </p>
         );
     }
@@ -97,24 +98,24 @@ export default function SourceCost({ mode, url, fileSeconds, range, onRangeChang
     if (range) {
         summary = (
             <span className={short ? 'text-warn' : 'text-ink2'}>
-                {clock(start)}–{clock(end)} of {clock(total)} · uses {rangeCost} of your {remaining} min
-                {short && ' (not enough left)'}
+                {tr('{range} of {length} · uses {cost} of your {remaining} min', { range: `${clock(start)}–${clock(end)}`, length: clock(total), cost: rangeCost, remaining })}
+                {short && ` ${tr('(not enough left)')}`}
             </span>
         );
     } else if (estimate.outcome === 'whole') {
-        summary = <span className="text-ink2">{clock(total)} video · uses {estimate.cost_minutes} of your {remaining} min</span>;
+        summary = <span className="text-ink2">{tr('{length} video · uses {cost} of your {remaining} min', { length: clock(total), cost: estimate.cost_minutes, remaining })}</span>;
     } else if (estimate.outcome === 'first_video_free') {
-        summary = <span className="text-ink2">{clock(total)} video · your first video is clipped whole, on us</span>;
+        summary = <span className="text-ink2">{tr('{length} video · your first video is clipped whole, on us', { length: clock(total) })}</span>;
     } else if (estimate.outcome === 'first_part') {
         summary = (
             <span className="text-ink2">
-                {clock(total)} video · longer than your {remaining} min left, so we clip the first {estimate.processed_minutes} min
+                {tr('{length} video · longer than your {remaining} min left, so we clip the first {part} min', { length: clock(total), remaining, part: estimate.processed_minutes })}
             </span>
         );
     } else {
         summary = (
             <span className="text-warn">
-                {clock(total)} video · needs {estimate.cost_minutes} min, you have {remaining}
+                {tr('{length} video · needs {cost} min, you have {remaining}', { length: clock(total), cost: estimate.cost_minutes, remaining })}
             </span>
         );
     }
@@ -137,21 +138,21 @@ export default function SourceCost({ mode, url, fileSeconds, range, onRangeChang
                         className="flex items-center gap-1 text-brass hover:underline lowercase"
                     >
                         <Scissors size={12} />
-                        {picking || range ? 'clip the whole video' : 'clip only part of it'}
+                        {picking || range ? tr('clip the whole video') : tr('clip only part of it')}
                     </button>
                 )}
             </div>
-            <p className="text-muted mt-0.5">Billed per minute of video you import. Trims, reframes, hooks and captions on the clips are free.</p>
+            <p className="text-muted mt-0.5">{tr('Billed per minute of video you import. Trims, reframes, hooks and captions on the clips are free.')}</p>
             {(picking || range) && range && (
                 <div className="mt-3 space-y-2 animate-fade rounded-input border border-brass/35 bg-brass/5 p-3">
                     {total > LONG_VIDEO_SECONDS && (
                         <p className="text-xs text-ink flex items-center gap-1.5">
                             <Scissors size={12} className="text-brass shrink-0" />
-                            <span>Long video detected — clip a specific timeframe to save minutes.</span>
+                            <span>{tr('Long video detected — clip a specific timeframe to save minutes.')}</span>
                         </p>
                     )}
                     <label className="block">
-                        <span className="flex justify-between"><span className="eyebrow">from</span><span className="readout">{clock(start)}</span></span>
+                        <span className="flex justify-between"><span className="eyebrow">{tr('from')}</span><span className="readout">{clock(start)}</span></span>
                         <input
                             type="range" min="0" max={Math.max(0, total - MIN_RANGE_SECONDS)} step={STEP_SECONDS}
                             value={start}
@@ -160,7 +161,7 @@ export default function SourceCost({ mode, url, fileSeconds, range, onRangeChang
                         />
                     </label>
                     <label className="block">
-                        <span className="flex justify-between"><span className="eyebrow">to</span><span className="readout">{clock(end)}</span></span>
+                        <span className="flex justify-between"><span className="eyebrow">{tr('to')}</span><span className="readout">{clock(end)}</span></span>
                         <input
                             type="range" min={MIN_RANGE_SECONDS} max={total} step={STEP_SECONDS}
                             value={end}

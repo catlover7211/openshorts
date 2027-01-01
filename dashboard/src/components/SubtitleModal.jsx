@@ -4,6 +4,7 @@ import { apiFetch } from '../lib/api';
 import RemotionPreview from './RemotionPreview';
 import Modal from './ui/Modal';
 import SegmentedControl from './ui/SegmentedControl';
+import { tr, trLabels } from '../lib/i18n';
 
 const FONT_OPTIONS = [
     { value: 'Anton', label: 'Anton' },
@@ -277,14 +278,14 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
     };
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="xl" eyebrow="EDITOR · SUBTITLES" title="subtitles">
+        <Modal isOpen={isOpen} onClose={onClose} size="xl" eyebrow={tr('EDITOR · SUBTITLES')} title={tr('subtitles')}>
             <div className="flex flex-col md:flex-row gap-6">
                 {/* Left: Preview */}
                 <div className="flex-1 flex flex-col items-center justify-center bg-black rounded-card border border-rule overflow-hidden relative aspect-[9/16] max-h-[600px]">
                     {captionsLoading ? (
                         <div className="flex items-center gap-2 text-muted">
                             <Loader2 size={16} className="animate-spin" />
-                            <span className="text-sm lowercase">Loading preview...</span>
+                            <span className="text-sm lowercase">{tr('Loading preview...')}</span>
                         </div>
                     ) : useRemotionPreview ? (
                         <RemotionPreview
@@ -302,7 +303,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                 ${position === 'bottom' ? 'bottom-20' : ''}
                             `}>
                                 <span style={fallbackPreviewStyle}>
-                                    This is how your subtitles<br/>will appear on the video
+                                    {tr('This is how your subtitles')}<br/>{tr('will appear on the video')}
                                 </span>
                             </div>
                         </>
@@ -314,7 +315,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                     <div className="space-y-5 flex-1 overflow-y-auto custom-scrollbar pr-1">
                         {/* Caption presets (server-side karaoke burn) */}
                         <div>
-                            <p className="eyebrow mb-2">Preset</p>
+                            <p className="eyebrow mb-2">{tr('Preset')}</p>
                             <div className="grid grid-cols-3 gap-1.5">
                                 {CAPTION_PRESETS.map((p) => (
                                     <button
@@ -324,17 +325,17 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                             ${activePreset === p.id
                                                 ? 'border-[color:var(--color-accent)] text-ink'
                                                 : 'border-rule2 text-muted hover:border-[color:var(--color-accent)]'}`}
-                                        title={p.label}
+                                        title={tr(p.label)}
                                     >
                                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.highlightColor }} />
-                                        {p.label}
+                                        {tr(p.label)}
                                     </button>
                                 ))}
                             </div>
                             {style === 'karaoke' && (
                                 <div className="mt-3 space-y-3 animate-fade">
                                     <div className="flex items-center justify-between">
-                                        <span className="readout">UPPERCASE</span>
+                                        <span className="readout">{tr('UPPERCASE')}</span>
                                         <label className="relative inline-flex items-center cursor-pointer">
                                             <input type="checkbox" checked={uppercase} onChange={(e) => setUppercase(e.target.checked)} className="sr-only peer" />
                                             <div className="w-8 h-4 rounded-full bg-paper3 peer-checked:bg-brass transition-colors after:content-[''] after:absolute after:top-0 after:left-0 after:h-4 after:w-4 after:rounded-full after:bg-ink after:transition-all peer-checked:after:translate-x-full"></div>
@@ -342,7 +343,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                     </div>
                                     <div>
                                         <div className="flex justify-between mb-1">
-                                            <span className="readout">Dim inactive words</span>
+                                            <span className="readout">{tr('Dim inactive words')}</span>
                                             <span className="readout">{Math.round(baseOpacity * 100)}%</span>
                                         </div>
                                         <input
@@ -360,9 +361,9 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Position Selector */}
                         <div>
-                            <p className="eyebrow mb-2">Position</p>
+                            <p className="eyebrow mb-2">{tr('Position')}</p>
                             <SegmentedControl
-                                options={POSITION_OPTIONS}
+                                options={trLabels(POSITION_OPTIONS)}
                                 value={position}
                                 onChange={setPosition}
                                 size="sm"
@@ -371,7 +372,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Size */}
                         <div>
-                            <p className="eyebrow mb-2">Size</p>
+                            <p className="eyebrow mb-2">{tr('Size')}</p>
                             <SegmentedControl
                                 options={SIZE_OPTIONS}
                                 value={fontSize}
@@ -383,7 +384,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                         {style === 'karaoke' && (
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <span className="readout">One word at a time</span>
+                                    <span className="readout">{tr('One word at a time')}</span>
                                     <label className="relative inline-flex items-center cursor-pointer">
                                         <input type="checkbox" checked={oneWord} onChange={(e) => setOneWord(e.target.checked)} className="sr-only peer" />
                                         <div className="w-8 h-4 rounded-full bg-paper3 peer-checked:bg-brass transition-colors after:content-[''] after:absolute after:top-0 after:left-0 after:h-4 after:w-4 after:rounded-full after:bg-ink after:transition-all peer-checked:after:translate-x-full"></div>
@@ -391,7 +392,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                 </div>
                                 {!oneWord && (
                                     <div className="flex items-center justify-between">
-                                        <span className="readout">Reveal word by word</span>
+                                        <span className="readout">{tr('Reveal word by word')}</span>
                                         <label className="relative inline-flex items-center cursor-pointer">
                                             <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} className="sr-only peer" />
                                             <div className="w-8 h-4 rounded-full bg-paper3 peer-checked:bg-brass transition-colors after:content-[''] after:absolute after:top-0 after:left-0 after:h-4 after:w-4 after:rounded-full after:bg-ink after:transition-all peer-checked:after:translate-x-full"></div>
@@ -403,9 +404,9 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Animation Style (new) */}
                         <div>
-                            <p className="eyebrow mb-2">Animation</p>
+                            <p className="eyebrow mb-2">{tr('Animation')}</p>
                             <SegmentedControl
-                                options={ANIMATION_OPTIONS}
+                                options={trLabels(ANIMATION_OPTIONS)}
                                 value={animation}
                                 onChange={setAnimation}
                                 columns={2}
@@ -421,7 +422,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                     onClick={() => setShowTextEditor(!showTextEditor)}
                                     className="w-full flex items-center justify-between mb-2"
                                 >
-                                    <span className="eyebrow">Edit text ({captions.length} words)</span>
+                                    <span className="eyebrow">{tr('Edit text ({n} words)', { n: captions.length })}</span>
                                     <span className={`text-muted transition-transform ${showTextEditor ? 'rotate-180' : ''}`}>▾</span>
                                 </button>
                                 {showTextEditor && (
@@ -431,7 +432,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                         rows={5}
                                         dir="auto"
                                         className="input-field resize-none leading-relaxed animate-fade"
-                                        placeholder="Edit subtitle text..."
+                                        placeholder={tr('Edit subtitle text...')}
                                     />
                                 )}
                             </div>
@@ -439,7 +440,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Font Family */}
                         <div>
-                            <p className="eyebrow mb-2">Font</p>
+                            <p className="eyebrow mb-2">{tr('Font')}</p>
                             <select
                                 value={fontName}
                                 onChange={(e) => setFontName(e.target.value)}
@@ -453,7 +454,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Text Color */}
                         <div>
-                            <p className="eyebrow mb-2">Text color</p>
+                            <p className="eyebrow mb-2">{tr('Text color')}</p>
                             <div className="flex flex-wrap items-center gap-2.5">
                                 {COLOR_PRESETS.map((c) => (
                                     <button
@@ -461,10 +462,10 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                         onClick={() => setFontColor(c.color)}
                                         className={swatchClass(fontColor === c.color)}
                                         style={{ backgroundColor: c.color }}
-                                        title={c.label}
+                                        title={tr(c.label)}
                                     />
                                 ))}
-                                <label className="w-6 h-6 rounded-full border border-dashed border-rule2 cursor-pointer flex items-center justify-center hover:border-brass transition-colors overflow-hidden relative" title="Custom color">
+                                <label className="w-6 h-6 rounded-full border border-dashed border-rule2 cursor-pointer flex items-center justify-center hover:border-brass transition-colors overflow-hidden relative" title={tr('Custom color')}>
                                     <span className="text-xs text-muted leading-none">+</span>
                                     <input type="color" value={fontColor} onChange={(e) => setFontColor(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
                                 </label>
@@ -473,7 +474,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Highlight Color (new) */}
                         <div>
-                            <p className="eyebrow mb-2">Highlight</p>
+                            <p className="eyebrow mb-2">{tr('Highlight')}</p>
                             <div className="flex flex-wrap items-center gap-2.5">
                                 {HIGHLIGHT_PRESETS.map((c) => (
                                     <button
@@ -481,7 +482,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                         onClick={() => setHighlightColor(c.color)}
                                         className={swatchClass(highlightColor === c.color)}
                                         style={{ backgroundColor: c.color }}
-                                        title={c.label}
+                                        title={tr(c.label)}
                                     />
                                 ))}
                             </div>
@@ -489,9 +490,9 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
 
                         {/* Border / Outline */}
                         <div>
-                            <p className="eyebrow mb-2">Border</p>
+                            <p className="eyebrow mb-2">{tr('Border')}</p>
                             <div className="flex items-center gap-3">
-                                <label className="relative w-8 h-8 rounded-input border border-rule2 cursor-pointer overflow-hidden shrink-0" title="Border color">
+                                <label className="relative w-8 h-8 rounded-input border border-rule2 cursor-pointer overflow-hidden shrink-0" title={tr('Border color')}>
                                     <div className="w-full h-full" style={{ backgroundColor: borderColor }} />
                                     <input type="color" value={borderColor} onChange={(e) => setBorderColor(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
                                 </label>
@@ -505,8 +506,8 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                         className="w-full accent-[var(--color-accent)]"
                                     />
                                     <div className="flex justify-between">
-                                        <span className="readout">None</span>
-                                        <span className="readout">Thick</span>
+                                        <span className="readout">{tr('None')}</span>
+                                        <span className="readout">{tr('Thick')}</span>
                                     </div>
                                 </div>
                             </div>
@@ -515,7 +516,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                         {/* Background Box */}
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <p className="eyebrow">Background</p>
+                                <p className="eyebrow">{tr('Background')}</p>
                                 <label className="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" checked={bgOpacity > 0} onChange={(e) => setBgOpacity(e.target.checked ? 0.5 : 0)} className="sr-only peer" />
                                     <div className="w-8 h-4 rounded-full bg-paper3 peer-checked:bg-brass transition-colors after:content-[''] after:absolute after:top-0 after:left-0 after:h-4 after:w-4 after:rounded-full after:bg-ink after:transition-all peer-checked:after:translate-x-full"></div>
@@ -524,7 +525,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                             {bgOpacity > 0 && (
                                 <div className="space-y-3 animate-fade">
                                     <div className="flex items-center gap-3">
-                                        <label className="relative w-8 h-8 rounded-input border border-rule2 cursor-pointer overflow-hidden shrink-0" title="Background color">
+                                        <label className="relative w-8 h-8 rounded-input border border-rule2 cursor-pointer overflow-hidden shrink-0" title={tr('Background color')}>
                                             <div className="w-full h-full" style={{ backgroundColor: bgColor }} />
                                             <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
                                         </label>
@@ -538,7 +539,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                                 className="w-full accent-[var(--color-accent)]"
                                             />
                                             <div className="flex justify-between">
-                                                <span className="readout">Transparent</span>
+                                                <span className="readout">{tr('Transparent')}</span>
                                                 <span className="readout">{Math.round(bgOpacity * 100)}%</span>
                                             </div>
                                         </div>
@@ -569,7 +570,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                 <>
                                     <div className="flex gap-2">
                                         <button onClick={onClose} className="btn-ghost">
-                                            cancel
+                                            {tr('cancel')}
                                         </button>
                                         <button
                                             onClick={() => onGenerate(styleOptions)}
@@ -577,7 +578,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                             className="btn-primary flex-1"
                                         >
                                             {(isProcessing && !bulkRunning) && <Loader2 size={16} className="animate-spin text-brassink" />}
-                                            {(isProcessing && !bulkRunning) ? 'generating...' : 'apply to this clip'}
+                                            {(isProcessing && !bulkRunning) ? tr('generating...') : tr('apply to this clip')}
                                         </button>
                                     </div>
                                     {onApplyAll && bulkCount > 1 && (
@@ -587,8 +588,8 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                             className="btn-ghost w-full flex items-center justify-center gap-2"
                                         >
                                             {bulkRunning
-                                                ? <><Loader2 size={16} className="animate-spin" />applying to all… {bulkProgress.current}/{bulkProgress.total}</>
-                                                : `apply this style to all ${bulkCount} clips`}
+                                                ? <><Loader2 size={16} className="animate-spin" />{tr('applying to all…')} {bulkProgress.current}/{bulkProgress.total}</>
+                                                : tr('apply this style to all {n} clips', { n: bulkCount })}
                                         </button>
                                     )}
                                     {/* Clips ship captioned by default, so the way
@@ -600,7 +601,7 @@ export default function SubtitleModal({ isOpen, onClose, onGenerate, onApplyAll,
                                             disabled={isProcessing}
                                             className="text-xs text-muted underline underline-offset-2 lowercase hover:text-ink2 disabled:opacity-50"
                                         >
-                                            remove captions from this clip
+                                            {tr('remove captions from this clip')}
                                         </button>
                                     )}
                                 </>

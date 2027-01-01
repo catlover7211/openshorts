@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Scan, Scissors, Activity, Radio, CheckCircle, Mail, Clock, Check } from 'lucide-react';
 import { getApiUrl } from '../config';
 import { apiFetch } from '../lib/api';
+import { tr } from '../lib/i18n';
 
 const STAGES = [
   { id: 'download', label: 'Downloading' },
@@ -21,10 +22,10 @@ function inferStage(logs, progress) {
 }
 
 function formatEta(seconds) {
-  if (!Number.isFinite(seconds) || seconds <= 15) return 'Almost ready…';
-  if (seconds < 60) return `~${Math.ceil(seconds / 10) * 10}s remaining`;
+  if (!Number.isFinite(seconds) || seconds <= 15) return tr('Almost ready…');
+  if (seconds < 60) return tr('~{n}s remaining', { n: Math.ceil(seconds / 10) * 10 });
   const mins = Math.max(1, Math.round(seconds / 60));
-  return `~${mins} min remaining`;
+  return tr('~{n} min remaining', { n: mins });
 }
 
 const ProcessingAnimation = ({
@@ -185,7 +186,7 @@ const ProcessingAnimation = ({
               className={`w-full h-full ${isSyncedPlaying ? '' : 'pointer-events-none scale-110'}`}
               // Add enablejsapi=1 for postMessage control
               src={`https://www.youtube.com/embed/${videoSrc}?autoplay=1&mute=1&controls=0&loop=1&playlist=${videoSrc}&modestbranding=1&showinfo=0&rel=0&enablejsapi=1`}
-              title="Processing Video"
+              title={tr('Processing Video')}
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             />
@@ -222,7 +223,7 @@ const ProcessingAnimation = ({
                 {isComplete
                   ? <CheckCircle size={14} className="shrink-0" />
                   : <Scan size={14} className="shrink-0" />}
-                <span className="truncate">{isComplete ? 'Analysis Complete' : `${STAGES[activeStage]?.label || 'Scanning'}…`}</span>
+                <span className="truncate">{isComplete ? tr('Analysis Complete') : `${tr(STAGES[activeStage]?.label || 'Scanning')}…`}</span>
               </div>
               {!isComplete && etaLabel && (
                 <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-black/70 rounded-full readout text-ink shrink-0">
@@ -250,7 +251,7 @@ const ProcessingAnimation = ({
          {/* Synced Playing Indicator */}
          {isSyncedPlaying && (
              <div className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-30 badge-brass bg-black/70 animate-pulse">
-                 <Activity size={12} /> Live Sync
+                 <Activity size={12} /> {tr('Live Sync')}
              </div>
          )}
 
@@ -258,8 +259,8 @@ const ProcessingAnimation = ({
         {!isSyncedPlaying && !isComplete && (
             <div className="hidden sm:flex absolute bottom-0 left-0 right-0 p-4 bg-black/70 z-30 justify-between items-end border-t border-rule">
                 <div className="readout text-brass space-y-1">
-                   <div className="flex items-center gap-2"><Activity size={10} className="animate-pulse" /> {'>'} STAGE {activeStage + 1}/4: {(STAGES[activeStage]?.label || '').toUpperCase()}</div>
-                   <div className="flex items-center gap-2"><Radio size={10} /> {'>'} GPU_PIPELINE: ACTIVE</div>
+                   <div className="flex items-center gap-2"><Activity size={10} className="animate-pulse" /> {'>'} {tr('STAGE {n}/4', { n: activeStage + 1 })}: {tr(STAGES[activeStage]?.label || '').toUpperCase()}</div>
+                   <div className="flex items-center gap-2"><Radio size={10} /> {'>'} {tr('GPU_PIPELINE: ACTIVE')}</div>
                 </div>
                 <div className="flex gap-1">
                    <div className="w-1 h-3 bg-brass opacity-40 animate-[pulse_0.5s_infinite]"></div>
@@ -277,7 +278,7 @@ const ProcessingAnimation = ({
         <div className="mb-4 space-y-3 animate-fade">
           <div className="rounded-card border border-rule bg-paper p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-ink font-medium">{STAGES[activeStage]?.label || 'Processing'}…</span>
+              <span className="text-ink font-medium">{tr(STAGES[activeStage]?.label || 'Processing')}…</span>
               {etaLabel && (
                 <span className="readout flex items-center gap-1 text-brass">
                   <Clock size={11} /> {etaLabel}
@@ -310,7 +311,7 @@ const ProcessingAnimation = ({
                     }`}>
                       {done ? <Check size={10} /> : i + 1}
                     </span>
-                    <span className="truncate">{stage.label}</span>
+                    <span className="truncate">{tr(stage.label)}</span>
                   </div>
                 );
               })}
@@ -320,7 +321,7 @@ const ProcessingAnimation = ({
           <div className="rounded-card border border-brass/35 bg-brass/5 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-ink2">
             <Mail size={15} className="text-brass shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              <b className="text-ink font-medium">You can safely close this tab</b> — we&apos;ll email you the moment your clips are ready.
+              {tr("{safe} — we'll email you the moment your clips are ready.", { safe: <b className="text-ink font-medium">{tr('You can safely close this tab')}</b> })}
             </p>
           </div>
         </div>

@@ -18,8 +18,10 @@ import CookieBanner from './components/CookieBanner'
 import ErrorBoundary from './components/ErrorBoundary'
 import { installDomTranslationGuard } from './lib/domTranslationGuard'
 import { installErrorTracking } from './lib/errorTracking'
+import { loadPreferredLang, useLang } from './lib/i18n'
 
-const App = lazy(() => import('./App.jsx'))
+// With its catalogue, so the app never paints in English first.
+const App = lazy(() => Promise.all([import('./App.jsx'), loadPreferredLang()]).then(([app]) => app))
 const Legal = lazy(() => import('./Legal.jsx'))
 const OAuthConsent = lazy(() => import('./components/OAuthConsent'))
 
@@ -131,6 +133,13 @@ function Root() {
   };
 
   const [view, setView] = useState(resolveView);
+
+  // Only the app is translated: the other pages keep saying they are English,
+  // so the browser still offers to translate them.
+  const lang = useLang();
+  useEffect(() => {
+    document.documentElement.lang = view === 'app' ? lang : 'en';
+  }, [view, lang]);
 
   useEffect(() => {
     const handleHashChange = () => setView(resolveView());

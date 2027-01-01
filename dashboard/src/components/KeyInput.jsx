@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Key, Eye, EyeOff, Check } from 'lucide-react';
+import { tr } from '../lib/i18n';
 
 export default function KeyInput({ onKeySet, savedKey }) {
     const [key, setKey] = useState(savedKey || '');
@@ -23,7 +24,7 @@ export default function KeyInput({ onKeySet, savedKey }) {
                 <div className="p-2 bg-paper3 rounded-input text-brass">
                     <Key size={18} />
                 </div>
-                <h2 className="font-display lowercase text-lg text-ink">Gemini API Key</h2>
+                <h2 className="font-display lowercase text-lg text-ink">{tr('Gemini API Key')}</h2>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
@@ -50,11 +51,11 @@ export default function KeyInput({ onKeySet, savedKey }) {
                     disabled={!key || isSaved}
                     className={isSaved ? 'badge-ok px-4 cursor-default' : 'btn-primary'}
                 >
-                    {isSaved ? <><Check size={14} /> Ready</> : 'Set Key'}
+                    {isSaved ? <><Check size={14} /> {tr('Ready')}</> : tr('Set Key')}
                 </button>
             </div>
             <p className="mt-3 text-xs text-muted">
-                Your key is stored locally in your browser for convenience.
+                {tr('Your key is stored locally in your browser for convenience.')}
                 <br />
                 <a
                     href="https://aistudio.google.com/app/apikey"
@@ -62,7 +63,7 @@ export default function KeyInput({ onKeySet, savedKey }) {
                     rel="noopener noreferrer"
                     className="text-brass hover:underline mt-1 inline-block"
                 >
-                    Get your free Gemini API Key here →
+                    {tr('Get your free Gemini API Key here →')}
                 </a>
             </p>
         </div>

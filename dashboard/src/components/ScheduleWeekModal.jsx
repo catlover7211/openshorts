@@ -5,6 +5,7 @@ import { platformOptions, defaultPlatformFlags, flagsFromList } from '../lib/soc
 import Modal from './ui/Modal';
 import SegmentedControl from './ui/SegmentedControl';
 import TikTokDraftNotice from './TikTokDraftNotice';
+import { tr } from '../lib/i18n';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -51,13 +52,13 @@ function getDayLabel(date) {
     const target = new Date(date);
     target.setHours(0, 0, 0, 0);
 
-    if (target.getTime() === today.getTime()) return 'Today';
-    if (target.getTime() === tomorrow.getTime()) return 'Tomorrow';
-    return DAYS[target.getDay()];
+    if (target.getTime() === today.getTime()) return tr('Today');
+    if (target.getTime() === tomorrow.getTime()) return tr('Tomorrow');
+    return tr(DAYS[target.getDay()]);
 }
 
 function formatDate(date) {
-    return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+    return tr('{month} {day}', { month: tr(MONTHS[date.getMonth()]), day: date.getDate() });
 }
 
 function detectTimezone() {
@@ -181,7 +182,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
                 disabled={scheduling}
                 className="btn-ghost flex-1"
             >
-                {done ? 'close' : 'cancel'}
+                {done ? tr('close') : tr('cancel')}
             </button>
             {!done ? (
                 <button
@@ -192,12 +193,12 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
                     {scheduling ? (
                         <>
                             <Loader2 size={16} className="animate-spin" />
-                            scheduling...
+                            {tr('scheduling...')}
                         </>
                     ) : (
                         <>
                             <Calendar size={16} />
-                            schedule {clips?.length || 0} clips
+                            {tr('schedule {n} clips', { n: clips?.length || 0 })}
                         </>
                     )}
                 </button>
@@ -207,7 +208,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
                 // and shows an empty calendar, as if the week had been deleted.
                 <button onClick={onOpenCalendar} className="btn-primary flex-1">
                     <ExternalLink size={16} />
-                    view calendar
+                    {tr('view calendar')}
                 </button>
             ) : (
                 <a
@@ -217,7 +218,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
                     className="btn-primary flex-1 no-underline"
                 >
                     <ExternalLink size={16} />
-                    view calendar
+                    {tr('view calendar')}
                 </a>
             )}
         </div>
@@ -227,24 +228,24 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
         <Modal
             isOpen={isOpen}
             onClose={scheduling ? undefined : onClose}
-            eyebrow="PUBLISH · WEEK"
-            title="schedule week"
+            eyebrow={tr('PUBLISH · WEEK')}
+            title={tr('schedule week')}
             size="md"
             footer={footer}
         >
-            <p className="readout mb-4">{clips?.length || 0} CLIPS · 1/DAY</p>
+            <p className="readout mb-4">{tr('{n} CLIPS · 1/DAY', { n: clips?.length || 0 })}</p>
 
             {!canPost && (
                 <div className="mb-4 p-3 bg-warn/10 text-warn text-xs rounded-input flex items-start gap-2">
                     <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                    <div>Set your Upload-Post API key in Settings first.</div>
+                    <div>{tr('Set your Upload-Post API key in Settings first.')}</div>
                 </div>
             )}
 
             {/* Time + Timezone */}
             <div className="mb-5 grid grid-cols-2 gap-3">
                 <div>
-                    <label className="eyebrow block mb-2">time</label>
+                    <label className="eyebrow block mb-2">{tr('time')}</label>
                     <input
                         type="time"
                         value={time}
@@ -254,7 +255,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
                     />
                 </div>
                 <div>
-                    <label className="eyebrow block mb-2">timezone</label>
+                    <label className="eyebrow block mb-2">{tr('timezone')}</label>
                     <select
                         value={timezone}
                         onChange={(e) => setTimezone(e.target.value)}
@@ -270,7 +271,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
 
             {/* Start day offset */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                <span className="eyebrow">start from</span>
+                <span className="eyebrow">{tr('start from')}</span>
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setStartOffset(Math.max(1, startOffset - 1))}
@@ -333,7 +334,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
 
             {/* Platforms */}
             <div className="mb-5">
-                <label className="eyebrow block mb-2">platforms</label>
+                <label className="eyebrow block mb-2">{tr('platforms')}</label>
                 <SegmentedControl
                     multi
                     options={PLATFORM_OPTIONS.map(opt => ({ ...opt, disabled: scheduling }))}
@@ -352,7 +353,7 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
             {(scheduling || done) && (
                 <div className="mb-1">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs text-muted lowercase">{scheduling ? 'scheduling...' : 'complete'}</span>
+                        <span className="text-xs text-muted lowercase">{scheduling ? tr('scheduling...') : tr('complete')}</span>
                         <span className="readout">{progress.current}/{progress.total}</span>
                     </div>
                     <div className="w-full h-1.5 bg-paper3 rounded-full overflow-hidden">
@@ -364,9 +365,9 @@ export default function ScheduleWeekModal({ isOpen, onClose, clips, jobId, uploa
                     {done && (
                         <div className="mt-3 text-xs text-center lowercase">
                             {failCount === 0 ? (
-                                <span className="text-ok">all clips scheduled</span>
+                                <span className="text-ok">{tr('all clips scheduled')}</span>
                             ) : (
-                                <span className="text-danger">{successCount} scheduled, {failCount} failed</span>
+                                <span className="text-danger">{tr('{ok} scheduled, {failed} failed', { ok: successCount, failed: failCount })}</span>
                             )}
                         </div>
                     )}

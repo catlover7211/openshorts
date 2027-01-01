@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Loader2, Crosshair, RotateCcw, AlertCircle, Play, Pause, Columns2 } from 'lucide-react';
 import { getApiUrl } from '../config';
 import { apiJson } from '../lib/api';
+import { tr } from '../lib/i18n';
 
 // Manual reframing: the automatic crop is right most of the time and grossly
 // wrong occasionally, and until now there was no way to say "frame it here".
@@ -47,7 +48,7 @@ export default function ReframeEditor({ jobId, clipIndex, clipTitle, onClose, on
                     Object.entries(salvos).map(([k, v]) => [Number(k), v])
                 ));
             } catch (e) {
-                if (alive) setError(e?.message || 'Could not read the scenes of this clip.');
+                if (alive) setError(e?.message || tr('Could not read the scenes of this clip.'));
             } finally {
                 if (alive) setLoading(false);
             }
@@ -130,7 +131,7 @@ export default function ReframeEditor({ jobId, clipIndex, clipTitle, onClose, on
             if (onReframed) onReframed(clipIndex, res);
             onClose();
         } catch (e) {
-            setError(e?.message || 'The re-render failed.');
+            setError(e?.message || tr('The re-render failed.'));
         } finally {
             setSaving(false);
         }
@@ -145,7 +146,7 @@ export default function ReframeEditor({ jobId, clipIndex, clipTitle, onClose, on
                     <div className="flex items-center gap-2.5 min-w-0">
                         <Crosshair size={18} className="text-brass shrink-0" />
                         <div className="min-w-0">
-                            <h2 className="text-base font-medium text-ink lowercase truncate">reframing</h2>
+                            <h2 className="text-base font-medium text-ink lowercase truncate">{tr('reframing')}</h2>
                             {clipTitle && <p className="text-xs text-muted truncate">{clipTitle}</p>}
                         </div>
                     </div>
@@ -156,15 +157,13 @@ export default function ReframeEditor({ jobId, clipIndex, clipTitle, onClose, on
 
                 <div className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar p-4 space-y-5">
                     <p className="text-xs text-muted leading-relaxed">
-                        Play a scene to hear who is talking, then drag the rectangle over
-                        the person you want. Each scene is one camera. Scenes you leave
-                        alone keep the automatic camera.
+                        {tr('Play a scene to hear who is talking, then drag the rectangle over the person you want. Each scene is one camera. Scenes you leave alone keep the automatic camera.')}
                     </p>
 
                     {loading && (
                         <div className="flex items-center gap-2 text-sm text-muted py-8 justify-center">
                             <Loader2 size={18} className="animate-spin text-brass" />
-                            reading the scenes…
+                            {tr('reading the scenes…')}
                         </div>
                     )}
 
@@ -196,18 +195,18 @@ export default function ReframeEditor({ jobId, clipIndex, clipTitle, onClose, on
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-t border-rule">
                     <span className="text-xs text-muted">
                         {adjusted === 0
-                            ? 'nothing adjusted yet'
-                            : `${adjusted} scene${adjusted > 1 ? 's' : ''} reframed by hand`}
+                            ? tr('nothing adjusted yet')
+                            : tr(adjusted > 1 ? '{n} scenes reframed by hand' : '{n} scene reframed by hand', { n: adjusted })}
                     </span>
                     <div className="flex items-center gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
-                        <button onClick={onClose} className="btn-quiet py-2 px-4 text-sm">cancel</button>
+                        <button onClick={onClose} className="btn-quiet py-2 px-4 text-sm">{tr('cancel')}</button>
                         <button
                             onClick={handleSave}
                             disabled={!adjusted || saving}
                             className="btn-primary py-2 px-4 text-sm disabled:opacity-40"
                         >
                             {saving ? <Loader2 size={16} className="animate-spin" /> : null}
-                            {saving ? 're-rendering…' : 'apply reframing'}
+                            {saving ? tr('re-rendering…') : tr('apply reframing')}
                         </button>
                     </div>
                 </div>
@@ -303,12 +302,12 @@ function SceneRow({ scene, value, widthFraction, previewUrl, touched, playing,
                     <button
                         onClick={onPlayToggle}
                         className="flex items-center gap-1 text-ink2 hover:text-brass transition-colors"
-                        title="play this scene with sound"
+                        title={tr('play this scene with sound')}
                     >
                         {playing ? <Pause size={13} /> : <Play size={13} />}
                     </button>
                     <span className="readout text-muted truncate">
-                        scene {scene.index + 1} · {fmt(scene.start)}–{fmt(scene.end)}
+                        {tr('scene {n}', { n: scene.index + 1 })} · {fmt(scene.start)}–{fmt(scene.end)}
                     </span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
@@ -316,16 +315,16 @@ function SceneRow({ scene, value, widthFraction, previewUrl, touched, playing,
                         onClick={onToggleSplit}
                         className={`flex items-center gap-1 transition-colors ${
                             isSplit ? 'text-brass' : 'text-muted hover:text-ink2'}`}
-                        title="stack two regions instead of one window"
+                        title={tr('stack two regions instead of one window')}
                     >
-                        <Columns2 size={12} /> split
+                        <Columns2 size={12} /> {tr('split')}
                     </button>
                     {touched ? (
                         <button onClick={onReset} className="flex items-center gap-1 text-brass hover:underline">
-                            <RotateCcw size={12} /> automatic
+                            <RotateCcw size={12} /> {tr('automatic')}
                         </button>
                     ) : (
-                        <span className="text-muted">automatic</span>
+                        <span className="text-muted">{tr('automatic')}</span>
                     )}
                 </div>
             </div>
@@ -371,8 +370,9 @@ function SceneRow({ scene, value, widthFraction, previewUrl, touched, playing,
 
             {isSplit && (
                 <p className="text-[11px] text-muted leading-snug">
-                    Two regions stacked in the vertical frame: <strong>top</strong> above,
-                    <strong> bottom</strong> below. Drag each one onto the person it should hold.
+                    {tr('Two regions stacked in the vertical frame: {top} above, {bottom} below. Drag each one onto the person it should hold.', {
+                        top: <strong>{tr('top')}</strong>, bottom: <strong>{tr('bottom')}</strong>,
+                    })}
                 </p>
             )}
         </div>

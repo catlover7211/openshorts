@@ -13,6 +13,7 @@ import WatermarkModal, { watermarkNoticeDismissed } from './WatermarkModal';
 import TikTokDraftNotice from './TikTokDraftNotice';
 import { useAuth } from '../contexts/AuthContext';
 import { renderInBrowser } from '../lib/renderInBrowser';
+import { tr } from '../lib/i18n';
 
 const QUIET_BTN = 'group flex flex-col items-center justify-center gap-1 py-2.5 sm:py-2 px-1 rounded-input border border-rule hover:bg-paper3 text-[11px] lowercase text-ink2 whitespace-nowrap transition-colors disabled:opacity-45 disabled:cursor-not-allowed';
 
@@ -335,7 +336,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             if (!res.ok) {
                 let detail = '';
                 try { detail = (await res.json()).detail; } catch { /* not JSON */ }
-                throw new Error(typeof detail === 'string' && detail ? detail : 'Could not switch the clip mode.');
+                throw new Error(typeof detail === 'string' && detail ? detail : tr('Could not switch the clip mode.'));
             }
             const data = await res.json();
             track('ClipModeSwitched', { props: { mode: data.mode } });
@@ -393,7 +394,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
     const knownConnections = Array.isArray(connectedPlatforms);
     const noAccountsConnected = knownConnections && connectedPlatforms.length === 0;
     const platformOptions = knownConnections
-        ? PLATFORM_OPTIONS.map((o) => (connectedPlatforms.includes(o.value) ? o : { ...o, disabled: true, hint: 'not connected' }))
+        ? PLATFORM_OPTIONS.map((o) => (connectedPlatforms.includes(o.value) ? o : { ...o, disabled: true, hint: tr('not connected') }))
         : PLATFORM_OPTIONS;
 
     const handleConnectAccounts = () => {
@@ -429,7 +430,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             // Managed (paid) users get the Gemini key resolved server-side;
             // only BYOK/self-host needs a local key.
             if (!apiKey && !isManaged) {
-                throw new Error("Gemini API Key is missing. Please set it in Settings.");
+                throw new Error(tr('Gemini API Key is missing. Please set it in Settings.'));
             }
             const geminiHeaders = apiKey ? { 'X-Gemini-Key': apiKey } : {};
 
@@ -742,7 +743,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             console.log('[Translate] API Key available:', !!apiKey);
 
             if (!apiKey) {
-                throw new Error("ElevenLabs API Key is missing. Please set it in Settings.");
+                throw new Error(tr('ElevenLabs API Key is missing. Please set it in Settings.'));
             }
 
             const requestBody = {
@@ -802,23 +803,23 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
 
     const handlePost = async () => {
         if (!canPost) {
-            setPostResult({ success: false, msg: "Missing API Key or User ID." });
+            setPostResult({ success: false, msg: tr('Missing API Key or User ID.') });
             return;
         }
 
         if (noAccountsConnected) {
-            setPostResult({ success: false, msg: "Connect a social account first." });
+            setPostResult({ success: false, msg: tr('Connect a social account first.') });
             return;
         }
 
         const selectedPlatforms = Object.keys(platforms).filter(k => platforms[k]);
         if (selectedPlatforms.length === 0) {
-            setPostResult({ success: false, msg: "Select at least one platform." });
+            setPostResult({ success: false, msg: tr('Select at least one platform.') });
             return;
         }
 
         if (isScheduling && !scheduleDate) {
-            setPostResult({ success: false, msg: "Please select a date and time." });
+            setPostResult({ success: false, msg: tr('Please select a date and time.') });
             return;
         }
 
@@ -866,10 +867,10 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             const sent = await res.json().catch(() => ({}));
             // Free plan: posting is a paid feature it can try a few times.
             const freeLeft = typeof sent?.free_posts_left === 'number'
-                ? ` ${sent.free_posts_left} free post${sent.free_posts_left === 1 ? '' : 's'} left; posting is part of the paid plans.`
+                ? ` ${tr(sent.free_posts_left === 1 ? '{n} free post left; posting is part of the paid plans.' : '{n} free posts left; posting is part of the paid plans.', { n: sent.free_posts_left })}`
                 : '';
             if (isScheduling || !sent?.request_id) {
-                setPostResult({ success: true, msg: (isScheduling ? "Scheduled successfully!" : "Sent for publishing.") + freeLeft });
+                setPostResult({ success: true, msg: (isScheduling ? tr('Scheduled successfully!') : tr('Sent for publishing.')) + freeLeft });
                 setTimeout(() => {
                     setShowModal(false);
                     setPostResult(null);
@@ -878,15 +879,15 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             }
             // A 200 only means Upload-Post took the file: follow the post to
             // its real end, so a platform that fails says so here.
-            setPostResult({ success: true, msg: "Publishing…" });
+            setPostResult({ success: true, msg: tr('Publishing…') });
             const outcome = await followPost(sent.request_id);
             if (outcome.failed.length) {
                 const failMsg = `Failed on ${outcome.failed.join('; ')}`;
                 const needsReconnect = /reconnect|expired|oauth|token|unauthorized|re-?auth/i.test(failMsg);
-                setPostResult({ success: false, msg: failMsg, needsReconnect });
+                setPostResult({ success: false, msg: tr('Failed on {platforms}', { platforms: outcome.failed.map((f) => tr(f)).join('; ') }), needsReconnect });
                 trackPostFailed(failMsg);
             } else {
-                setPostResult({ success: true, msg: (outcome.done ? "Posted successfully!" : "Still publishing: check your accounts in a few minutes.") + freeLeft });
+                setPostResult({ success: true, msg: (outcome.done ? tr('Posted successfully!') : tr('Still publishing: check your accounts in a few minutes.')) + freeLeft });
                 setTimeout(() => {
                     setShowModal(false);
                     setPostResult(null);
@@ -901,7 +902,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             }
             const msg = String(e?.message || 'Unknown error');
             const needsReconnect = e?.status === 409 || /reconnect|expired|oauth|token|not connected|re-?auth/i.test(msg);
-            setPostResult({ success: false, msg: needsReconnect ? msg : `Failed: ${msg}`, needsReconnect });
+            setPostResult({ success: false, msg: needsReconnect ? msg : tr('Failed: {reason}', { reason: msg }), needsReconnect });
             trackPostFailed(msg);
         } finally {
             setPosting(false);
@@ -969,7 +970,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         ordered by score, but this is what the downloaded file
                         is called (clip-N.mp4) and what every api call indexes. */}
                     <span className="bg-black/70 text-ink font-mono text-micro uppercase px-2 py-1 rounded-full">
-                        Clip {index + 1}
+                        {tr('Clip {n}', { n: index + 1 })}
                     </span>
                     {/* A bare number on a thumbnail reads as a duration, a
                         position, anything — it has to name itself and carry
@@ -977,10 +978,10 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                     {viralityScore !== null && (
                         <span
                             className="bg-black/80 font-mono text-micro uppercase px-2 py-1 rounded-full flex items-center gap-1"
-                            title="Predicted clip performance score (1–99)"
+                            title={tr('Predicted clip performance score (1–99)')}
                         >
                             <TrendingUp size={11} className="shrink-0 text-muted" />
-                            <span className="text-muted">viral</span>
+                            <span className="text-muted">{tr('viral')}</span>
                             <b className={
                                 viralityScore >= 80 ? 'text-ok'
                                     : viralityScore >= 65 ? 'text-brass'
@@ -997,8 +998,8 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                 {isEditing && (
                     <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-10 p-4 text-center">
                         <Loader2 size={28} className="text-brass animate-spin mb-3" />
-                        <span className="text-xs text-ink lowercase">ai magic in progress…</span>
-                        <span className="readout mt-1.5">APPLYING VIRAL EDITS · ZOOMS</span>
+                        <span className="text-xs text-ink lowercase">{tr('ai magic in progress…')}</span>
+                        <span className="readout mt-1.5">{tr('APPLYING VIRAL EDITS · ZOOMS')}</span>
                     </div>
                 )}
             </div>
@@ -1008,7 +1009,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                 <div className="mb-4">
                     <div className="flex items-start justify-between gap-2 mb-2">
                         <h3 className="text-base font-medium text-ink leading-tight line-clamp-2 break-words" title={clip.video_title_for_youtube_short}>
-                            {clip.video_title_for_youtube_short || "Viral Clip Generated"}
+                            {clip.video_title_for_youtube_short || tr('Viral Clip Generated')}
                         </h3>
                         {viralityScore !== null && (
                             <span
@@ -1019,10 +1020,10 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                                             ? 'text-brass border-brass/40 bg-[color-mix(in_oklab,var(--color-accent)_12%,transparent)]'
                                             : 'text-ink2 border-rule2 bg-paper3'
                                 }`}
-                                title="Predicted clip performance score (1–99)"
+                                title={tr('Predicted clip performance score (1–99)')}
                             >
                                 <TrendingUp size={12} className="shrink-0" />
-                                Viral {viralityScore}
+                                {tr('Viral')} {viralityScore}
                             </span>
                         )}
                     </div>
@@ -1038,7 +1039,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                                 ref={whyRef}
                                 className={`text-xs text-muted leading-snug line-clamp-2 break-words ${whyClamped ? 'cursor-pointer' : ''}`}
                                 onClick={() => whyClamped && setWhyOpen(v => !v)}
-                                aria-label="why openshorts picked this moment"
+                                aria-label={tr('why openshorts picked this moment')}
                             >
                                 {clip.why}
                             </p>
@@ -1055,8 +1056,8 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                     <div className="flex flex-wrap gap-1.5">
                         {durationReadout && <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0">{durationReadout}</span>}
                         {resolution && <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0">{resolution}</span>}
-                        {isPro && <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0 text-brass">pro mode</span>}
-                        {!isPro && clip.pro_suggested && <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0 text-brass">pro recommended</span>}
+                        {isPro && <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0 text-brass">{tr('pro mode')}</span>}
+                        {!isPro && clip.pro_suggested && <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0 text-brass">{tr('pro recommended')}</span>}
                         <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0">#shorts</span>
                         <span className="readout bg-paper3 px-2 py-0.5 rounded-full shrink-0">#viral</span>
                     </div>
@@ -1071,7 +1072,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         </p>
                         <button
                             onClick={() => handleCopy('youtube', clip.video_title_for_youtube_short || "Viral Short Video")}
-                            aria-label="copy youtube title"
+                            aria-label={tr('copy youtube title')}
                             className="p-1 rounded-full text-muted hover:text-brass transition-colors shrink-0"
                         >
                             {copied === 'youtube' ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
@@ -1085,7 +1086,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         </p>
                         <button
                             onClick={() => handleCopy('caption', clip.video_description_for_tiktok || clip.video_description_for_instagram)}
-                            aria-label="copy caption"
+                            aria-label={tr('copy caption')}
                             className="p-1 rounded-full text-muted hover:text-brass transition-colors shrink-0"
                         >
                             {copied === 'caption' ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
@@ -1096,7 +1097,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         onClick={() => setShowDescModal(true)}
                         className="w-full flex items-center justify-center gap-2 py-2 rounded-input border border-dashed border-rule text-xs lowercase text-muted hover:text-brass hover:border-rule2 transition-colors"
                     >
-                        <FileText size={14} /> view descriptions
+                        <FileText size={14} /> {tr('view descriptions')}
                     </button>
                 </div>
 
@@ -1119,10 +1120,10 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             : <Sparkles size={20} className="text-brass shrink-0" />}
                         <span className="min-w-0">
                             <span className="block text-sm font-semibold text-ink">
-                                {isSwitchingMode ? 'Rendering pro mode…' : 'Try pro mode on this clip'}
+                                {isSwitchingMode ? tr('Rendering pro mode…') : tr('Try pro mode on this clip')}
                             </span>
                             <span className="block text-[11px] leading-snug text-ink2">
-                                One person talking: tighter frame on the face, pauses cut, cinematic look. One click back to normal.
+                                {tr('One person talking: tighter frame on the face, pauses cut, cinematic look. One click back to normal.')}
                             </span>
                         </span>
                     </button>
@@ -1130,8 +1131,8 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                 {canSwitchMode && (isPro || !clip.pro_suggested) && (
                     <p className="mb-2 text-[11px] leading-snug text-muted">
                         {isPro
-                            ? 'Pro mode is on: tighter frame on the face, pauses cut, cinematic look. You can switch back to normal any time.'
-                            : 'Pro mode is recommended only for podcasts and talking-head clips, where the picture is one person speaking.'}
+                            ? tr('Pro mode is on: tighter frame on the face, pauses cut, cinematic look. You can switch back to normal any time.')
+                            : tr('Pro mode is recommended only for podcasts and talking-head clips, where the picture is one person speaking.')}
                     </p>
                 )}
 
@@ -1143,7 +1144,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             className={QUIET_BTN}
                         >
                             <Scissors size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />
-                            edit clip
+                            {tr('edit clip')}
                         </button>
                     )}
 
@@ -1153,7 +1154,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             className={QUIET_BTN}
                         >
                             <Crosshair size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />
-                            reframing
+                            {tr('reframing')}
                         </button>
                     )}
 
@@ -1161,7 +1162,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         <button
                             onClick={handleMode}
                             disabled={isSwitchingMode}
-                            title="Pro mode: tighter frame on the face, pauses cut, cinematic look. Recommended for podcasts and talking-head clips."
+                            title={tr('Pro mode: tighter frame on the face, pauses cut, cinematic look. Recommended for podcasts and talking-head clips.')}
                             className={!isPro && clip.pro_suggested
                                 ? 'btn-primary flex-col gap-1 py-2.5 sm:py-2 px-1 text-[11px] leading-none rounded-input whitespace-nowrap'
                                 : QUIET_BTN}
@@ -1169,7 +1170,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             {isSwitchingMode
                                 ? <Loader2 size={16} className={`animate-spin shrink-0 ${!isPro && clip.pro_suggested ? '' : 'text-brass'}`} />
                                 : <Sparkles size={16} className={!isPro && clip.pro_suggested ? 'shrink-0' : `${isPro ? 'text-brass' : 'text-muted'} group-hover:text-brass transition-colors shrink-0`} />}
-                            {isSwitchingMode ? 'rendering…' : isPro ? 'normal mode' : 'pro mode'}
+                            {isSwitchingMode ? tr('rendering…') : isPro ? tr('normal mode') : tr('pro mode')}
                         </button>
                     )}
 
@@ -1179,7 +1180,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         className={QUIET_BTN}
                     >
                         {isEditing ? <Loader2 size={16} className="animate-spin text-brass shrink-0" /> : <Wand2 size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />}
-                        {isEditing ? 'editing…' : 'auto edit'}
+                        {isEditing ? tr('editing…') : tr('auto edit')}
                     </button>
 
                     <button
@@ -1188,7 +1189,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         className={QUIET_BTN}
                     >
                         {isSubtitling ? <Loader2 size={16} className="animate-spin text-brass shrink-0" /> : <Type size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />}
-                        {isSubtitling ? 'adding…' : 'subtitles'}
+                        {isSubtitling ? tr('adding…') : tr('subtitles')}
                     </button>
 
                     <button
@@ -1197,7 +1198,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         className={QUIET_BTN}
                     >
                         {isHooking ? <Loader2 size={16} className="animate-spin text-brass shrink-0" /> : <Wand2 size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />}
-                        {isHooking ? 'saving…' : 'edit hook'}
+                        {isHooking ? tr('saving…') : tr('edit hook')}
                     </button>
 
                     <button
@@ -1206,14 +1207,14 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                         className={QUIET_BTN}
                     >
                         {isTranslating ? <Loader2 size={16} className="animate-spin text-brass shrink-0" /> : <Languages size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />}
-                        {isTranslating ? 'translating…' : 'dub voice'}
+                        {isTranslating ? tr('translating…') : tr('dub voice')}
                     </button>
 
                     <button
                         onClick={() => setShowModal(true)}
                         className="btn-primary flex-col gap-1 py-2.5 sm:py-2 px-1 text-[11px] leading-none rounded-input whitespace-nowrap"
                     >
-                        <Share2 size={16} className="shrink-0" /> post
+                        <Share2 size={16} className="shrink-0" /> {tr('post')}
                     </button>
                     <button
                         onClick={(e) => {
@@ -1233,18 +1234,18 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             }
                             downloadClip();
                         }}
-                        title={clipLocked ? 'Unlock all clips in HD without watermark' : 'Download clip'}
+                        title={clipLocked ? tr('Unlock all clips in HD without watermark') : tr('Download clip')}
                         className={`${QUIET_BTN}${onEditClip ? ' col-span-2' : ''}${clipLocked ? ' border-brass/50 text-ink' : ''}`}
                     >
                         {clipLocked ? (
                             <>
                                 <Lock size={15} className="text-brass shrink-0" />
-                                unlock HD
+                                {tr('unlock HD')}
                             </>
                         ) : (
                             <>
                                 <Download size={16} className="text-muted group-hover:text-brass transition-colors shrink-0" />
-                                {downloadPct === null ? 'download' : `downloading ${downloadPct}%`}
+                                {downloadPct === null ? tr('download') : tr('downloading {n}%', { n: downloadPct })}
                             </>
                         )}
                     </button>
@@ -1263,11 +1264,11 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             className="text-left text-ink hover:text-brass transition-colors font-medium flex items-center gap-1.5 min-w-0 truncate"
                         >
                             <Calendar size={13} className="text-brass shrink-0" />
-                            <span className="truncate">Schedule all clips this week →</span>
+                            <span className="truncate">{tr('Schedule all clips this week →')}</span>
                         </button>
                         <button
                             type="button"
-                            aria-label="dismiss schedule nudge"
+                            aria-label={tr('dismiss schedule nudge')}
                             onClick={() => {
                                 setScheduleNudgeDismissed(true);
                                 try { localStorage.setItem('os_clip1_schedule_nudge_dismissed', '1'); } catch { /* ignore */ }
@@ -1284,17 +1285,17 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             <Modal
                 isOpen={showDescModal}
                 onClose={() => setShowDescModal(false)}
-                eyebrow="GENERATED COPY"
-                title="descriptions"
+                eyebrow={tr('GENERATED COPY')}
+                title={tr('descriptions')}
                 size="md"
             >
                 <div className="space-y-4">
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <label className="eyebrow">YOUTUBE TITLE</label>
+                            <label className="eyebrow">{tr('YOUTUBE TITLE')}</label>
                             <button
                                 onClick={() => handleCopy('youtube', clip.video_title_for_youtube_short || "Viral Short Video")}
-                                aria-label="copy youtube title"
+                                aria-label={tr('copy youtube title')}
                                 className="p-1 rounded-full text-muted hover:text-brass transition-colors shrink-0"
                             >
                                 {copied === 'youtube' ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
@@ -1307,10 +1308,10 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
 
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <label className="eyebrow">TIKTOK · IG CAPTION</label>
+                            <label className="eyebrow">{tr('TIKTOK · IG CAPTION')}</label>
                             <button
                                 onClick={() => handleCopy('caption', clip.video_description_for_tiktok || clip.video_description_for_instagram)}
-                                aria-label="copy caption"
+                                aria-label={tr('copy caption')}
                                 className="p-1 rounded-full text-muted hover:text-brass transition-colors shrink-0"
                             >
                                 {copied === 'caption' ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
@@ -1327,13 +1328,13 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
             <Modal
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
-                eyebrow="PUBLISH"
-                title="post clip"
+                eyebrow={tr('PUBLISH')}
+                title={tr('post clip')}
                 size="md"
                 footer={
                     noAccountsConnected ? (
                         <button onClick={handleConnectAccounts} className="btn-primary w-full">
-                            <Link2 size={16} /> connect accounts
+                            <Link2 size={16} /> {tr('connect accounts')}
                         </button>
                     ) : (
                         <button
@@ -1341,7 +1342,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                             disabled={posting || !canPost}
                             className="btn-primary w-full"
                         >
-                            {posting ? <><Loader2 size={16} className="animate-spin" /> {isScheduling ? 'scheduling…' : 'publishing…'}</> : <><Share2 size={16} /> {isScheduling ? 'schedule post' : 'publish now'}</>}
+                            {posting ? <><Loader2 size={16} className="animate-spin" /> {isScheduling ? tr('scheduling…') : tr('publishing…')}</> : <><Share2 size={16} /> {isScheduling ? tr('schedule post') : tr('publish now')}</>}
                         </button>
                     )
                 }
@@ -1349,14 +1350,14 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                 {!canPost && (
                     <div className="mb-4 px-3 py-2 rounded-input text-xs text-warn bg-[color-mix(in_oklab,var(--color-warn)_10%,transparent)] flex items-start gap-2">
                         <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                        <div className="lowercase">configure api key in settings first.</div>
+                        <div className="lowercase">{tr('configure api key in settings first.')}</div>
                     </div>
                 )}
 
                 {noAccountsConnected && (
                     <div className="mb-4 px-3 py-2 rounded-input text-xs text-warn bg-[color-mix(in_oklab,var(--color-warn)_10%,transparent)] flex items-start gap-2">
                         <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                        <div className="lowercase">no social accounts connected yet — link tiktok, instagram, youtube, facebook, linkedin, threads or bluesky to publish this clip.</div>
+                        <div className="lowercase">{tr('no social accounts connected yet — link tiktok, instagram, youtube, facebook, linkedin, threads or bluesky to publish this clip.')}</div>
                     </div>
                 )}
 
@@ -1368,24 +1369,24 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                 <div className="space-y-4">
                     {/* Title & Description */}
                     <div>
-                        <label className="eyebrow block mb-1.5">TITLE</label>
+                        <label className="eyebrow block mb-1.5">{tr('TITLE')}</label>
                         <input
                             type="text"
                             value={postTitle}
                             onChange={(e) => setPostTitle(e.target.value)}
                             className="input-field"
-                            placeholder="enter a catchy title…"
+                            placeholder={tr('enter a catchy title…')}
                         />
                     </div>
 
                     <div>
-                        <label className="eyebrow block mb-1.5">CAPTION</label>
+                        <label className="eyebrow block mb-1.5">{tr('CAPTION')}</label>
                         <textarea
                             value={postDescription}
                             onChange={(e) => setPostDescription(e.target.value)}
                             rows={4}
                             className="input-field resize-none"
-                            placeholder="write a caption for your post…"
+                            placeholder={tr('write a caption for your post…')}
                         />
                     </div>
 
@@ -1393,7 +1394,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                     <div className="p-3 bg-paper rounded-input border border-rule">
                         <label className="flex items-center justify-between cursor-pointer">
                             <span className="flex items-center gap-2 text-sm text-ink2 lowercase">
-                                <Calendar size={16} className={isScheduling ? 'text-brass' : 'text-muted'} /> schedule post
+                                <Calendar size={16} className={isScheduling ? 'text-brass' : 'text-muted'} /> {tr('schedule post')}
                             </span>
                             <input
                                 type="checkbox"
@@ -1405,7 +1406,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
 
                         {isScheduling && (
                             <div className="mt-3 animate-fade">
-                                <label className="eyebrow block mb-1.5">DATE · TIME</label>
+                                <label className="eyebrow block mb-1.5">{tr('DATE · TIME')}</label>
                                 <input
                                     type="datetime-local"
                                     value={scheduleDate}
@@ -1418,7 +1419,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
 
                     {/* Platforms */}
                     <div>
-                        <label className="eyebrow block mb-2">PLATFORMS</label>
+                        <label className="eyebrow block mb-2">{tr('PLATFORMS')}</label>
                         <SegmentedControl
                             multi
                             columns={4}
@@ -1444,7 +1445,7 @@ export default function ResultCard({ clip, index, rank = null, jobId, durable, u
                                     onClick={handleConnectAccounts}
                                     className="btn-primary px-3 py-1 text-[11px] shrink-0"
                                 >
-                                    <Link2 size={12} /> Reconnect channel
+                                    <Link2 size={12} /> {tr('Reconnect channel')}
                                 </button>
                             )}
                         </div>

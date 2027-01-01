@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import RemotionPreview from './RemotionPreview';
 import Modal from './ui/Modal';
 import SegmentedControl from './ui/SegmentedControl';
+import { tr, trLabels } from '../lib/i18n';
 
 const ENTRANCE_OPTIONS = [
     { value: 'spring', label: 'Bounce' },
@@ -75,7 +76,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
 
     // Build hook config for Remotion preview
     const hookConfig = {
-        text: text || 'Enter your text...',
+        text: text || tr('Enter your text...'),
         position,
         size,
         style,
@@ -107,7 +108,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
         + "@font-face{font-family:'Anton-Regular';src:url('/fonts/Anton-Regular.ttf') format('truetype');font-weight:400;}";
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="lg" eyebrow="EDITOR · HOOK" title="edit hook">
+        <Modal isOpen={isOpen} onClose={onClose} size="lg" eyebrow={tr('EDITOR · HOOK')} title={tr('edit hook')}>
             <style>{pillFontFace}</style>
             <div className="flex flex-col md:flex-row gap-6">
                 {/* Left: Preview */}
@@ -136,7 +137,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                                         paddingRight: '12px'
                                     }}
                                 >
-                                    {text || "Enter your text..."}
+                                    {text || tr('Enter your text...')}
                                 </div>
                             </div>
                         </>
@@ -148,19 +149,19 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                     <div className="space-y-5 flex-1 overflow-y-auto custom-scrollbar pr-1">
                         {/* Text Input */}
                         <div>
-                            <p className="eyebrow mb-2">Text</p>
+                            <p className="eyebrow mb-2">{tr('Text')}</p>
                             <textarea
                                 value={text}
                                 onChange={(e) => setText(e.target.value)}
                                 rows={4}
                                 className="input-field resize-none"
-                                placeholder="Enter text that will stop the scroll..."
+                                placeholder={tr('Enter text that will stop the scroll...')}
                             />
                         </div>
 
                         {/* Style (new) */}
                         <div>
-                            <p className="eyebrow mb-2">Style</p>
+                            <p className="eyebrow mb-2">{tr('Style')}</p>
                             <div className="grid grid-cols-3 gap-1.5">
                                 {HOOK_STYLES.map((s) => (
                                     <button
@@ -168,7 +169,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                                         onClick={() => setStyle(s.value)}
                                         className={`px-1 py-2 rounded-input border text-xs transition-colors
                                             ${style === s.value ? 'border-[color:var(--color-accent)]' : 'border-rule2 hover:border-[color:var(--color-accent)]'}`}
-                                        title={s.label}
+                                        title={tr(s.label)}
                                     >
                                         {s.value === 'pill' ? (
                                             <span className="flex flex-col items-center gap-0.5 py-0.5" style={FONT_CSS[font || styleFont(s.value)]}>
@@ -186,7 +187,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                                                 }}
                                             >Aa</span>
                                         )}
-                                        <span className="block mt-1 text-muted">{s.label}</span>
+                                        <span className="block mt-1 text-muted">{tr(s.label)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -194,7 +195,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
 
                         {/* Typeface */}
                         <div>
-                            <p className="eyebrow mb-2">Font</p>
+                            <p className="eyebrow mb-2">{tr('Font')}</p>
                             <div className="grid grid-cols-3 gap-1.5">
                                 {FONT_OPTIONS.map((f) => (
                                     <button
@@ -212,32 +213,30 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
 
                         {/* Position Control */}
                         <div>
-                            <p className="eyebrow mb-2">Position</p>
+                            <p className="eyebrow mb-2">{tr('Position')}</p>
                             <SegmentedControl
-                                options={POSITION_OPTIONS}
+                                options={trLabels(POSITION_OPTIONS)}
                                 value={position}
                                 onChange={setPosition}
                                 size="sm"
                             />
                             {position === 'auto' && (
                                 <p className="text-[11px] text-muted mt-1.5 leading-relaxed">
-                                    Placed where it covers no face and no captions.
-                                    The preview shows it at the top.
+                                    {tr('Placed where it covers no face and no captions. The preview shows it at the top.')}
                                 </p>
                             )}
                             {position === 'bottom' && hasCaptions && (
                                 <p className="text-[11px] text-warn mt-1.5 leading-relaxed">
-                                    This clip has captions near the bottom — the hook may
-                                    overlap them (and TikTok's UI). Top is the safe zone.
+                                    {tr("This clip has captions near the bottom — the hook may overlap them (and TikTok's UI). Top is the safe zone.")}
                                 </p>
                             )}
                         </div>
 
                         {/* Size Control */}
                         <div>
-                            <p className="eyebrow mb-2">Size</p>
+                            <p className="eyebrow mb-2">{tr('Size')}</p>
                             <SegmentedControl
-                                options={SIZE_OPTIONS}
+                                options={trLabels(SIZE_OPTIONS)}
                                 value={size}
                                 onChange={setSize}
                                 size="sm"
@@ -247,9 +246,9 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                         {/* Entrance Animation (new) */}
                         {!serverRender && (
                         <div>
-                            <p className="eyebrow mb-2">Entrance</p>
+                            <p className="eyebrow mb-2">{tr('Entrance')}</p>
                             <SegmentedControl
-                                options={ENTRANCE_OPTIONS}
+                                options={trLabels(ENTRANCE_OPTIONS)}
                                 value={entranceAnimation}
                                 onChange={setEntranceAnimation}
                                 columns={2}
@@ -261,7 +260,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                         {/* Display Duration (new) */}
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <p className="eyebrow">Duration</p>
+                                <p className="eyebrow">{tr('Duration')}</p>
                                 <span className="readout">{displayDuration}S</span>
                             </div>
                             <input
@@ -281,8 +280,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                         {burnedHook && (
                             <div className="p-3 border border-rule rounded-input text-xs text-muted space-y-2">
                                 <p>
-                                    This clip has a hook burned in ("{burnedHook}").
-                                    Generating replaces it with the new one.
+                                    {tr('This clip has a hook burned in ("{hook}"). Generating replaces it with the new one.', { hook: burnedHook })}
                                 </p>
                                 {onRemove && (
                                     <button
@@ -290,20 +288,20 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                                         disabled={isProcessing}
                                         className="text-warn underline underline-offset-2 hover:opacity-80 transition-opacity"
                                     >
-                                        remove hook from clip
+                                        {tr('remove hook from clip')}
                                     </button>
                                 )}
                             </div>
                         )}
 
                         <div className="p-3 border border-rule rounded-input text-xs text-muted">
-                            Tip: keep it short and punchy. Using "POV:" or specific questions works best for retention.
+                            {tr('Tip: keep it short and punchy. Using "POV:" or specific questions works best for retention.')}
                         </div>
                     </div>
 
                     <div className="flex gap-2 mt-5 shrink-0">
                         <button onClick={onClose} className="btn-ghost">
-                            cancel
+                            {tr('cancel')}
                         </button>
                         <button
                             onClick={() => {
@@ -322,7 +320,7 @@ export default function HookModal({ isOpen, onClose, onGenerate, onRemove, isPro
                             className="btn-primary flex-1"
                         >
                             {isProcessing && <Loader2 size={16} className="animate-spin text-brassink" />}
-                            {isProcessing ? 'saving...' : (burnedHook ? 'update hook' : 'add hook')}
+                            {isProcessing ? tr('saving...') : (burnedHook ? tr('update hook') : tr('add hook'))}
                         </button>
                     </div>
                 </div>

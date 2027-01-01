@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Loader2, Languages, AlertCircle } from 'lucide-react';
 import Modal from './ui/Modal';
+import { tr } from '../lib/i18n';
 
 const LANGUAGES = {
     "es": "Spanish",
@@ -50,8 +51,8 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
         <Modal
             isOpen={isOpen}
             onClose={isProcessing ? undefined : onClose}
-            eyebrow="DUB"
-            title="dub voice"
+            eyebrow={tr('DUB')}
+            title={tr('dub voice')}
             size="md"
             footer={
                 <div className="flex gap-3">
@@ -60,7 +61,7 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
                         disabled={isProcessing}
                         className="btn-ghost flex-1"
                     >
-                        Cancel
+                        {tr('Cancel')}
                     </button>
                     <button
                         onClick={handleSubmit}
@@ -70,12 +71,12 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
                         {isProcessing ? (
                             <>
                                 <Loader2 size={16} className="animate-spin" />
-                                Dubbing...
+                                {tr('Dubbing...')}
                             </>
                         ) : (
                             <>
                                 <Languages size={16} />
-                                Dub Voice
+                                {tr('Dub Voice')}
                             </>
                         )}
                     </button>
@@ -86,13 +87,13 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
                 <div className="w-10 h-10 rounded-input bg-paper3 flex items-center justify-center shrink-0">
                     <Languages size={18} className="text-brass" />
                 </div>
-                <p className="text-xs text-muted">AI voice translation by ElevenLabs</p>
+                <p className="text-xs text-muted">{tr('AI voice translation by ElevenLabs')}</p>
             </div>
 
             {!hasApiKey && (
                 <div className="mb-4 flex items-start gap-2">
-                    <span className="badge-warn shrink-0"><AlertCircle size={12} /> key missing</span>
-                    <p className="text-sm text-muted">Configure ElevenLabs API Key in Settings first.</p>
+                    <span className="badge-warn shrink-0"><AlertCircle size={12} /> {tr('key missing')}</span>
+                    <p className="text-sm text-muted">{tr('Configure ElevenLabs API Key in Settings first.')}</p>
                 </div>
             )}
 
@@ -109,7 +110,7 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
             {/* Language Selection */}
             <div className="mb-5">
                 <label className="eyebrow block mb-2">
-                    Target Language
+                    {tr('Target Language')}
                 </label>
                 <select
                     value={targetLanguage}
@@ -117,7 +118,7 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
                     className="input-field appearance-none cursor-pointer"
                     disabled={isProcessing}
                 >
-                    {Object.entries(LANGUAGES).sort((a, b) => a[1].localeCompare(b[1])).map(([code, name]) => (
+                    {Object.entries(LANGUAGES).map(([code, name]) => [code, tr(name)]).sort((a, b) => a[1].localeCompare(b[1])).map(([code, name]) => (
                         <option key={code} value={code}>
                             {name}
                         </option>
@@ -127,14 +128,14 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
 
             {/* Info */}
             <p className="text-xs text-muted leading-relaxed mb-2">
-                The audio will be dubbed with AI-generated voice in the selected language, matching the original speaker's characteristics.
+                {tr("The audio will be dubbed with AI-generated voice in the selected language, matching the original speaker's characteristics.")}
             </p>
 
             {/* AI Act art. 50: we mark the file, the person publishing it is the
                 one who owes the audience the disclosure. Saying so here is the
                 only place they will read it. */}
             <p className="text-xs text-muted leading-relaxed mb-2">
-                The dubbed file is tagged as AI-generated content. When you publish it, disclose that the voice is synthetic.
+                {tr('The dubbed file is tagged as AI-generated content. When you publish it, disclose that the voice is synthetic.')}
             </p>
 
             {/* Processing State */}
@@ -143,8 +144,8 @@ export default function TranslateModal({ isOpen, onClose, onTranslate, isProcess
                     <div className="flex items-center gap-3">
                         <Loader2 size={18} className="text-brass animate-spin" />
                         <div>
-                            <p className="text-sm text-ink font-medium lowercase">Dubbing audio...</p>
-                            <p className="text-xs text-muted lowercase">This may take a few minutes</p>
+                            <p className="text-sm text-ink font-medium lowercase">{tr('Dubbing audio...')}</p>
+                            <p className="text-xs text-muted lowercase">{tr('This may take a few minutes')}</p>
                         </div>
                     </div>
                 </div>
