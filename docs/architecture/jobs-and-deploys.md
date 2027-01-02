@@ -66,6 +66,13 @@ Guards that keep the card from filling:
   runs on `WHISPER_CPU_THREADS` (default min(8, cores)), not on the job's
   `OMP_NUM_THREADS=1`. Measured on 18-nov-2026: two such videos held both
   slots for an hour and eight jobs slept behind them with the GPU at ~18%.
+- **Whisper's spectrogram is computed in blocks** (`whisper_features.py`, set on
+  the model by `transcribe_backends._get_whisper_model`): faster-whisper builds
+  it for the whole audio at once, in the host's RAM whatever the device, and
+  that alone took ~3.5 GB per hour of speech. Same numbers, so the same words;
+  a faster-whisper upgrade runs `tests/test_whisper_features.py` with the
+  package installed (CI does not have it and checks against a copy of the
+  maths).
 - **Queue admission** (`app._wait_for_shared_gpu`): a job starts only when
   running-here + running-on-the-draining-instance < `MAX_CONCURRENT_JOBS` and
   `nvidia-smi` reports at least `GPU_MIN_FREE_MB` (4500) free; an idle card

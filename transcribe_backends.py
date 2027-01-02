@@ -332,6 +332,7 @@ def _get_whisper_model():
     with _whisper_lock:
         if _whisper_model is None or _whisper_key != key:
             from faster_whisper import WhisperModel
+            from whisper_features import use_blocks
             kwargs = {"cpu_threads": whisper_cpu_threads()} if key[1] == "cpu" else {}
             try:
                 with _hf_offline():
@@ -340,6 +341,7 @@ def _get_whisper_model():
             except Exception:
                 _whisper_model = WhisperModel(key[0], device=key[1], compute_type=key[2],
                                               **kwargs)
+            use_blocks(_whisper_model)
             _whisper_key = key
     return _whisper_model, cfg["device"]
 
